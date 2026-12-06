@@ -6,6 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.integrations.llm.client import GeminiClient, get_llm_client
 from app.repositories.site_repository import SiteRepository
+from app.services.chat_guardrail import (
+    check_ai_reply,
+    check_user_message,
+    remove_unsafe_history,
+)
 from app.schemas.intelligence import (
     ExecutiveSummaryResponse,
     SiteChatRequest,
@@ -89,17 +94,33 @@ class IntelligenceService:
         :return: Chat response containing the generated reply, referenced telemetry
             metrics, site identifier, and provider information.
         """
+        input_check = check_user_message(request.message)
+        if not input_check.allowed:
+            return SiteChatResponse(
+                site_id=str(site_id),
+                reply=input_check.safe_reply,
+                referenced_metrics={"guardrail": input_check.reason},
+                provider_used="guardrail",
+            )
+
         telemetry = self._load_site_telemetry(site_id, active_year=request.active_year)
         result = self.llm_client.generate_chat_reply(
             telemetry=telemetry,
             user_message=request.message,
-            history=request.history,
+            history=remove_unsafe_history(request.history),
             active_year=request.active_year,
         )
 
+        reply = result.text
+        provider_used = result.provider
+        output_check = check_ai_reply(reply, telemetry, user_text=request.message)
+        if not output_check.allowed:
+            reply = output_check.safe_reply
+            provider_used = f"guardrail ({output_check.reason})"
+
         return SiteChatResponse(
             site_id=telemetry.site_id,
-            reply=result.text,
+            reply=reply,
             referenced_metrics={
                 "signal_type": telemetry.signal_type,
                 "severity": telemetry.severity,
@@ -108,7 +129,7 @@ class IntelligenceService:
                 "lst_current_c": telemetry.lst_current_c,
                 "confidence_score": telemetry.confidence_score,
             },
-            provider_used=result.provider,
+            provider_used=provider_used,
         )
 
     def _load_site_telemetry(
