@@ -26,22 +26,25 @@
  * ----------------------------------------------------------------------------
  */
 
+/** Backend used by production builds (npm run build). */
+const PRODUCTION_API_URL = 'https://geo-ground.onrender.com';
+
+/** Backend used during local development (npm run dev). */
+const DEVELOPMENT_API_URL = 'http://localhost:8000';
+
 /**
- * Base address of the GeoGround backend. Every path listed in API_ENDPOINTS is
- * added to the end of this address.
+ * Address of the GeoGround backend server. The HTTP layer (src/api/client.js)
+ * adds the "/api/v1" prefix when it is missing.
  *
- * Example: 'http://localhost:8000' means the list of parcels is requested from
- * http://localhost:8000/sites
- *
- * Do not add a "/" at the end.
- *
- * To use a different server for a staging or production build WITHOUT editing
- * this file, create a file named .env in the project root containing:
- *   VITE_API_BASE_URL=https://api.your-domain.com
+ * To use a different server WITHOUT editing this file, set VITE_API_BASE_URL
+ * before building. Vite writes the value into the files at build time, so
+ * changing it requires a new build.
  *
  * @type {string}
  */
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? PRODUCTION_API_URL : DEVELOPMENT_API_URL);
 
 /**
  * ----------------------------------------------------------------------------

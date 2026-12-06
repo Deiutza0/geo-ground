@@ -16,7 +16,11 @@ class Settings(BaseSettings):
     GEE_SERVICE_ACCOUNT_KEY_PATH: str | None = None
 
     # CORS React
-    BACKEND_CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    BACKEND_CORS_ORIGINS: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://geoground.build-space.workers.dev",
+    ]
 
     # Database (PostgreSQL + PostGIS)
     DATABASE_URL: str = Field(

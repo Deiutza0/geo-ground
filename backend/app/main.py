@@ -48,6 +48,12 @@ app.add_middleware(
 app.include_router(api_router)
 
 
+@app.get("/", tags=["System"])
+def root():
+    """Lightweight liveness check. Does not contact Google Earth Engine (see /health for that)."""
+    return {"status": "ok", "service": settings.PROJECT_NAME}
+
+
 @app.get("/health", tags=["System"])
 def health_check():
     """Checks the health of the server and the connection to Google Earth Engine."""

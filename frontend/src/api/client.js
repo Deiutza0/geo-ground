@@ -1,4 +1,8 @@
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/+$/, "");
+import { API_BASE_URL } from "../config/apiConfig.js";
+
+const API_PREFIX = "/api/v1";
+const trimmedUrl = API_BASE_URL.trim().replace(/\/+$/, "");
+const BASE_URL = trimmedUrl.endsWith(API_PREFIX) ? trimmedUrl : `${trimmedUrl}${API_PREFIX}`;
 
 export async function apiRequest(path, options = {}) {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
