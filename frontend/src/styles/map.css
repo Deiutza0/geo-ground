@@ -158,3 +158,101 @@
   font-size: 0.7rem;
   color: var(--text-secondary);
 }
+
+.map-draw-bar {
+  position: absolute;
+  top: 10px;
+  left: 56px;
+  right: 64px;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.map-draw-bar > * {
+  pointer-events: auto;
+}
+
+.map-draw-hint {
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-surface-elevated) 92%, transparent);
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.map-tool-button {
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-surface-elevated) 92%, transparent);
+  padding: 6px 12px;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+.map-tool-button:hover:not(:disabled) {
+  background: var(--bg-surface-elevated);
+}
+
+.map-tool-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-tool-button-primary {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.map-site-form {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 250px;
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-surface-elevated) 96%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 12px;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.map-site-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-secondary);
+}
+
+.map-site-form-field input,
+.map-site-form-field select {
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface-primary);
+  padding: 6px 8px;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.map-site-form-error {
+  color: #f87171;
+}
+
+.map-site-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

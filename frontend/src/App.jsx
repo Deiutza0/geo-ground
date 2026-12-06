@@ -30,6 +30,7 @@ function DashboardPage() {
     loadingSites,
     recenterSignal,
     setRecenterSignal,
+    addSite,
     onSignIn,
   } = useContext(DashboardContext);
 
@@ -70,6 +71,7 @@ function DashboardPage() {
                 onSelectSite={setSelectedSiteId}
                 recenterSignal={recenterSignal}
                 onRecenter={() => setRecenterSignal((previous) => previous + 1)}
+                onSiteCreated={addSite}
               />
               <ExecutiveBriefCard siteId={selectedSite?.id} />
             </>
@@ -133,6 +135,11 @@ function AppRoutes() {
         loadingSites,
         recenterSignal,
         setRecenterSignal,
+        addSite: (site) => {
+          setSites((previous) => [...previous, site]);
+          setSelectedSiteId(site.id);
+          setRecenterSignal((previous) => previous + 1);
+        },
         onSignIn: () => setLoginOpen(true),
       }}
     >

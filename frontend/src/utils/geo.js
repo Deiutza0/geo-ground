@@ -12,6 +12,12 @@ export function ringToLatLngs(ring = []) {
   return ring.map(lonLatToLatLng).filter(Boolean);
 }
 
+// Transformă colțurile desenate [[lat, lon], ...] (Leaflet) într-un inel GeoJSON închis [[lon, lat], ...]
+export function latLngsToRing(points = []) {
+  const ring = points.map(([lat, lon]) => [Number(lon.toFixed(6)), Number(lat.toFixed(6))]);
+  return ring.length > 0 ? [...ring, ring[0]] : [];
+}
+
 // Formatează o suprafață în metri pătrați (ex. 142000 -> "142,000 m²")
 export function formatAreaM2(area) {
   if (typeof area !== "number" || Number.isNaN(area)) return "—";
