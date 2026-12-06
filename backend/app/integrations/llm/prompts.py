@@ -71,7 +71,7 @@ def format_telemetry_context(
         f"Alert Classification: {telemetry.signal_type} | Severity: {telemetry.severity}",
         f"Signal Confidence (Cloud-Weighted): {telemetry.confidence_score * 100:.0f}%",
         f"Observation Window: {telemetry.observation_window or 'Latest available composite'}",
-        f"Sentinel-2 NDVI Baseline: {_fmt(telemetry.ndvi_baseline)} -> Current: {_fmt(telemetry.ndvi_current)} (Delta: {_fmt(telemetry.ndvi_delta, signed=True)})",
+        f"Sentinel-2 NDVI Baseline: {_fmt(telemetry.ndvi_baseline)} -> Current: {_fmt(telemetry.ndvi_current)} (Delta: {_fmt(telemetry.ndvi_delta, signed=True)} | Change: {_fmt(telemetry.ndvi_delta_pct, '%', signed=True)})",
         f"Sentinel-1 SAR Backscatter Delta: VV {_fmt(telemetry.sar_vv_delta_db, ' dB', signed=True)} | VH {_fmt(telemetry.sar_vh_delta_db, ' dB', signed=True)}",
         f"Landsat Thermal LST: Current {_fmt(telemetry.lst_current_c, ' °C')} (Delta: {_fmt(telemetry.lst_delta_c, ' °C', signed=True)})",
     ]

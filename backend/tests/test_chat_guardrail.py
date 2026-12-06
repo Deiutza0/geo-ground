@@ -208,7 +208,7 @@ class TestGuardrailInChatService(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = MagicMock()
         self.llm = MagicMock()
-        self.repo.get_site_by_id.return_value = SimpleNamespace(
+        self.repo.get_site_by_id.return_value.first.return_value = SimpleNamespace(
             id=TELEMETRY.site_id, name="Tetarom III", city="Cluj-Napoca", area_hectares=18.4
         )
         self.repo.get_latest_alert.return_value = SimpleNamespace(

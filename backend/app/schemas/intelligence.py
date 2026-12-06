@@ -20,12 +20,24 @@ class TelemetryContextPayload(BaseModel):
     ndvi_baseline: float | None = None
     ndvi_current: float | None = None
     ndvi_delta: float | None = None
+    ndvi_delta_pct: float | None = None
     sar_vv_delta_db: float | None = None
     sar_vh_delta_db: float | None = None
     lst_current_c: float | None = None
     lst_delta_c: float | None = None
     observation_window: str | None = None
     historical_trend_notes: str | None = None
+
+    def ndvi_change_text(self) -> str:
+        """
+        The NDVI change as text: the absolute change if known, otherwise the percent change
+        saved by the alert engine, otherwise "N/A".
+        """
+        if self.ndvi_delta is not None:
+            return f"{self.ndvi_delta:+.2f}"
+        if self.ndvi_delta_pct is not None:
+            return f"{self.ndvi_delta_pct:+.1f}%"
+        return "N/A"
 
 
 class ExecutiveSummaryResponse(BaseModel):
