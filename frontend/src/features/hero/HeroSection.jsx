@@ -1,7 +1,7 @@
 import { HERO_CONTENT } from '../../config/appContent.js';
 import { Link } from 'react-router-dom';
 import { scrollToSection } from '../../utils/scrollHelpers.js';
-import AmbientHeroBackdrop from './AmbientHeroBackdrop.jsx';
+import AmbientHeroBackDrop from './AmbientHeroBackDrop.jsx';
 import './hero.css';
 
 function handleSectionClick(event, targetId) {
@@ -16,7 +16,7 @@ export default function HeroSection({ missionHref, primaryLabel, primaryTargetId
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <AmbientHeroBackdrop />
+      <AmbientHeroBackDrop />
 
       <div className="hero__content">
         <p className="hero__eyebrow">{eyebrow}</p>
