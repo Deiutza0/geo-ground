@@ -127,3 +127,24 @@ class SpectralCorrelationResponse(BaseModel):
     )
     interpretation: str
     series: list[SpectralCorrelationPoint]
+
+class MapLayerLegend(BaseModel):
+    """
+    Colour scale of a satellite map layer, used by the map legend.
+    """
+    label: str
+    unit: str
+    min: float
+    max: float
+    palette: list[str]
+
+
+class MapLayerTileResponse(BaseModel):
+    """
+    Tile URL of a satellite map layer for one year of the timeline.
+    """
+    layer: Literal["ndvi", "sar", "lst"]
+    year: int
+    sensor: str
+    tile_url: str = Field(..., description="Leaflet tile template with {z}/{x}/{y}.")
+    legend: MapLayerLegend
