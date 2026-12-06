@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { fetchSites } from "./api/endpoints";
 import ExecutiveBriefCard from "./components/ai/ExecutiveBriefCard";
 import SiteAssistantSidebar from "./components/ai/SiteAssistantSidebar";
 import EnterpriseAnalyticsPanel from "./components/enterprise/EnterpriseAnalyticsPanel";
+import SiteFilterPanel from "./components/filters/SiteFilterPanel";
 import MapPanel from "./components/MapPanel";
 import SiteDetailsCard from "./components/SiteDetailsCard";
 import TimelineSlider from "./components/TimelineSlider";
@@ -11,6 +12,7 @@ import TopNavbar from "./features/header/TopNavbar.jsx";
 import HeroSection from "./features/hero/HeroSection.jsx";
 import LandingPage from "./features/landing/LandingPage.jsx";
 import LoginModal from "./components/auth/LoginModal.jsx";
+import { DEFAULT_FILTERS, filterSites } from "./utils/siteFilters";
 
 const DashboardContext = createContext(null);
 
@@ -20,13 +22,15 @@ function DashboardPage() {
   const viewMode = location.pathname === "/enterprise" ? "enterprise" : "executive";
   const { sites, dataSource, selectedSiteId, setSelectedSiteId, activeYear, setActiveYear, loadingSites, recenterSignal, setRecenterSignal, onSignIn } = useContext(DashboardContext);
   const selectedSite = sites.find((site) => site.id === selectedSiteId) || null;
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const filteredSites = useMemo(() => filterSites(sites, filters), [sites, filters]);
   return (
     <div className="app-shell">
       <TopNavbar viewMode={viewMode} onViewModeChange={(mode) => navigate(`/${mode}`)} dataSource={dataSource} isLoading={loadingSites} sites={sites} selectedSiteId={selectedSiteId} onSelectSite={(id) => { setSelectedSiteId(id); setRecenterSignal((previous) => previous + 1); }} onSignIn={onSignIn} />
       <HeroSection missionHref="/#mission" />
       <main id="platform" className="platform-workspace grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
         <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-surface-card p-4 lg:col-span-8">
-          {viewMode === "executive" ? <><MapPanel sites={sites} selectedSiteId={selectedSiteId} onSelectSite={setSelectedSiteId} recenterSignal={recenterSignal} onRecenter={() => setRecenterSignal((previous) => previous + 1)} /><ExecutiveBriefCard siteId={selectedSite?.id} /></> : <EnterpriseAnalyticsPanel site={selectedSite} activeYear={activeYear} />}
+          {viewMode === "executive" ? <><SiteFilterPanel filters={filters} onChange={setFilters} shownCount={filteredSites.length} totalCount={sites.length} /><MapPanel sites={filteredSites} selectedSiteId={selectedSiteId} onSelectSite={setSelectedSiteId} recenterSignal={recenterSignal} onRecenter={() => setRecenterSignal((previous) => previous + 1)} /><ExecutiveBriefCard siteId={selectedSite?.id} /></> : <EnterpriseAnalyticsPanel site={selectedSite} activeYear={activeYear} />}
           <TimelineSlider activeYear={activeYear} onChangeYear={setActiveYear} />
         </section>
         <aside className="flex flex-col gap-4 lg:col-span-4">
