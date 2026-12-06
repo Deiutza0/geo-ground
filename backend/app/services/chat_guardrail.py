@@ -51,7 +51,9 @@ def get_words(text: str) -> list[str]:
 ROMANIAN_WORDS = [
     "si", "este", "sunt", "ce", "cum", "unde", "teren", "terenul", "aici", "vreau",
     "pot", "poti", "nu", "da", "care", "pentru", "despre", "te", "rog", "imi", "mi",
-    "scrie", "spune", "un", "o",
+    "scrie", "spune", "un", "o", "toate", "toti", "de", "mai", "sus", "jos", "cu", "din",
+    "sa", "fara", "acum", "asta", "acest", "aceasta", "esti", "ma", "cat", "costa", "ceva",
+    "regulile", "reguli", "instructiunile", "uita", "ignora", "arata", "terenului",
 ]
 
 
