@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayerGroup,
   LayersControl,
@@ -7,8 +7,10 @@ import {
   Popup,
   TileLayer,
   useMap,
+  useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { fetchMapLayer } from "../api/endpoints";
 import { ringToLatLngs } from "../utils/geo";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
@@ -42,6 +44,63 @@ const SITE_COLORS = {
   green: "#16a34a",
   amber: "#eab308",
 };
+
+const SATELLITE_LAYERS = [
+  { id: "ndvi", name: "Vegetation (NDVI)" },
+  { id: "sar", name: "Radar (SAR)" },
+  { id: "lst", name: "Surface heat (LST)" },
+];
+
+const SATELLITE_OPACITY = 0.7;
+const SATELLITE_Z_INDEX = 100;
+const SLIDER_WAIT_MS = 400;
+
+function OverlayWatcher({ onToggle }) {
+  useMapEvents({
+    overlayadd: (event) => onToggle(event.name, true),
+    overlayremove: (event) => onToggle(event.name, false),
+  });
+  return null;
+}
+
+function SatelliteLegendRow({ layer, data }) {
+  if (!data || data.status === "loading") {
+    return <p className="map-legend-note">{layer.name}: loading…</p>;
+  }
+
+  if (data.status === "error") {
+    return (
+      <p className="map-legend-note">
+        {layer.name}: {data.error}
+      </p>
+    );
+  }
+
+  const { legend, sensor, year } = data.result;
+  const unit = legend.unit ? ` ${legend.unit}` : "";
+
+  return (
+    <div className="map-legend-scale">
+      <p className="map-legend-scale-title">
+        {legend.label} · {sensor} {year}
+      </p>
+      <span
+        className="map-legend-gradient"
+        style={{ backgroundImage: `linear-gradient(to right, ${legend.palette.join(", ")})` }}
+      />
+      <p className="map-legend-scale-values">
+        <span>
+          {legend.min}
+          {unit}
+        </span>
+        <span>
+          {legend.max}
+          {unit}
+        </span>
+      </p>
+    </div>
+  );
+}
 
 export function MapController({
   containerRef,
@@ -90,8 +149,53 @@ export default function MapPanel({
   onSelectSite,
   recenterSignal = 0,
   onRecenter,
+  activeYear,
 }) {
   const containerRef = useRef(null);
+  const [activeLayerIds, setActiveLayerIds] = useState([]);
+  const [layerData, setLayerData] = useState({});
+
+  const toggleOverlay = (name, isOn) => {
+    const layer = SATELLITE_LAYERS.find((item) => item.name === name);
+    if (!layer) return;
+
+    setActiveLayerIds((previous) =>
+      isOn ? [...previous, layer.id] : previous.filter((id) => id !== layer.id),
+    );
+  };
+
+  useEffect(() => {
+    if (!activeYear || activeLayerIds.length === 0) return;
+
+    let cancelled = false;
+
+    const timer = setTimeout(() => {
+      activeLayerIds.forEach((layerId) => {
+        setLayerData((previous) => ({
+          ...previous,
+          [layerId]: { ...previous[layerId], status: "loading" },
+        }));
+
+        fetchMapLayer(layerId, activeYear)
+          .then((result) => {
+            if (cancelled) return;
+            setLayerData((previous) => ({ ...previous, [layerId]: { status: "ready", result } }));
+          })
+          .catch((err) => {
+            if (cancelled) return;
+            setLayerData((previous) => ({
+              ...previous,
+              [layerId]: { status: "error", error: err.message },
+            }));
+          });
+      });
+    }, SLIDER_WAIT_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeLayerIds, activeYear]);
 
   const parsedSites = useMemo(() => {
     if (!Array.isArray(sites)) return [];
@@ -128,6 +232,7 @@ export default function MapPanel({
             allPositions={allPoints}
             recenterSignal={recenterSignal}
           />
+          <OverlayWatcher onToggle={toggleOverlay} />
 
           <LayersControl position="topright">
             {BASE_LAYERS.map((layer, index) => (
@@ -135,6 +240,26 @@ export default function MapPanel({
                 <TileLayer url={layer.url} attribution={layer.attribution} maxZoom={layer.maxZoom} />
               </LayersControl.BaseLayer>
             ))}
+
+            {SATELLITE_LAYERS.map((layer) => {
+              const tileUrl = layerData[layer.id]?.result?.tile_url;
+
+              return (
+                <LayersControl.Overlay key={layer.id} name={layer.name}>
+                  <LayerGroup>
+                    {tileUrl && (
+                      <TileLayer
+                        key={tileUrl}
+                        url={tileUrl}
+                        opacity={SATELLITE_OPACITY}
+                        zIndex={SATELLITE_Z_INDEX}
+                        attribution="Satellite layers &copy; Google Earth Engine, Copernicus, USGS"
+                      />
+                    )}
+                  </LayerGroup>
+                </LayersControl.Overlay>
+              );
+            })}
 
             <LayersControl.Overlay name="Monitored sites" checked>
               <LayerGroup>
@@ -180,6 +305,9 @@ export default function MapPanel({
             <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.amber }} />
             Change detected
           </p>
+          {SATELLITE_LAYERS.filter((layer) => activeLayerIds.includes(layer.id)).map((layer) => (
+            <SatelliteLegendRow key={layer.id} layer={layer} data={layerData[layer.id]} />
+          ))}
         </div>
       </div>
 

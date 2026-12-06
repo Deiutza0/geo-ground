@@ -130,3 +130,31 @@
   border-radius: 4px;
 }
 
+.map-legend-note {
+  margin-top: 6px;
+  max-width: 220px;
+  color: var(--text-secondary);
+}
+
+.map-legend-scale {
+  margin-top: 8px;
+  width: 200px;
+}
+
+.map-legend-scale-title {
+  margin-bottom: 4px;
+}
+
+.map-legend-gradient {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.map-legend-scale-values {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
