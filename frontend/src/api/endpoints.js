@@ -11,7 +11,7 @@ const SIGNAL_TITLES = {
 
 const RADAR_CONFIRMATION_DB = 2.5;
 
-function mapBackendSiteToFrontend(site) {
+export function mapBackendSiteToFrontend(site) {
   const ring = site?.geometry?.coordinates?.[0] || [];
   const severity = (site?.latest_alert?.severity || "GREEN").toLowerCase();
   const signalType = site?.latest_alert?.signal_type || "BASELINE_STABLE";
@@ -116,5 +116,35 @@ export async function fetchMapLayer(layerId, year) {
       throw new Error("Earth Engine not connected", { cause: err });
     }
     throw new Error("Layer could not be loaded", { cause: err });
+  }
+}
+
+function readErrorDetail(err) {
+  const jsonStart = err.message.indexOf("{");
+  if (jsonStart === -1) return null;
+  try {
+    const detail = JSON.parse(err.message.slice(jsonStart)).detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function createSite({ name, city, sectorType, ring }) {
+  try {
+    const raw = await apiPost("/sites", {
+      name,
+      city,
+      sector_type: sectorType,
+      geometry: { type: "Polygon", coordinates: [ring] },
+      run_live_gee: true,
+    });
+    return mapBackendSiteToFrontend(raw);
+  } catch (err) {
+    throw new Error(readErrorDetail(err) || "The site could not be saved. Is the backend running?", {
+      cause: err,
+    });
   }
 }

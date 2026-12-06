@@ -6,7 +6,7 @@ import sys
 from typing import Any
 
 from app.db.session import SessionLocal, init_db
-from app.integrations.gee.aggregator import fetch_full_site_telemetry
+from app.integrations.gee.aggregator import bundle_to_snapshot_rows, fetch_full_site_telemetry
 from app.integrations.gee.validator import validate_romania_polygon
 from app.models.spatial import AlertSeverity, SiteAlert, SiteCategory
 from app.repositories.site_repository import SiteRepository
@@ -323,11 +323,7 @@ def seed_romania_hubs(
                     historical_end_year=today.year,
                     include_historical=True,
                 )
-                snapshots: list[dict[str, Any]] = []
-                if isinstance(bundle, dict):
-                    snapshots.extend(bundle.get("optical_sentinel2", []))
-                    snapshots.extend(bundle.get("radar_sentinel1", []))
-                    snapshots.extend(bundle.get("historical_landsat", []))
+                snapshots = bundle_to_snapshot_rows(bundle)
 
                 if snapshots:
                     repo.upsert_snapshots(site.id, snapshots)

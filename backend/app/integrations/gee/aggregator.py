@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any
 
 from app.integrations.gee.validator import validate_romania_polygon
@@ -55,3 +56,51 @@ def fetch_full_site_telemetry(
         "radar_sentinel1": radar_series,
         "historical_landsat": historical_series,
     }
+
+SENSOR_LANDSAT = "LANDSAT"
+SENSOR_SENTINEL2 = "SENTINEL-2"
+SENSOR_SENTINEL1 = "SENTINEL-1"
+
+
+def bundle_to_snapshot_rows(bundle: dict[str, Any]) -> list[dict[str, Any]]:
+    """
+    Turns the result of fetch_full_site_telemetry into rows for the satellite_snapshots table.
+    Earth Engine returns {"date", "ndvi"}, {"date", "sar_vv", "sar_vh"} and {"year", "ndvi", "lst_celsius"};
+    the table needs sensor, observation_date, ndvi_mean, sar_vv_db, sar_vh_db and lst_celsius.
+    Two images from the same satellite on the same day are kept once (the later one wins),
+    because the table allows only one row per site, sensor and day.
+    :param bundle: the dictionary returned by fetch_full_site_telemetry
+    :return: the list of rows, one per sensor and day
+    """
+    rows: dict[tuple[str, date], dict[str, Any]] = {}
+
+    def add(row: dict[str, Any]) -> None:
+        rows[(row["sensor"], row["observation_date"])] = row
+
+    for item in bundle.get("historical_landsat", []):
+        add({
+            "sensor": SENSOR_LANDSAT,
+            "observation_date": date(int(item["year"]), 7, 15),
+            "ndvi_mean": item.get("ndvi"),
+            "lst_celsius": item.get("lst_celsius"),
+            "raw_payload": item,
+        })
+
+    for item in bundle.get("optical_sentinel2", []):
+        add({
+            "sensor": SENSOR_SENTINEL2,
+            "observation_date": date.fromisoformat(item["date"]),
+            "ndvi_mean": item.get("ndvi"),
+            "raw_payload": item,
+        })
+
+    for item in bundle.get("radar_sentinel1", []):
+        add({
+            "sensor": SENSOR_SENTINEL1,
+            "observation_date": date.fromisoformat(item["date"]),
+            "sar_vv_db": item.get("sar_vv"),
+            "sar_vh_db": item.get("sar_vh"),
+            "raw_payload": item,
+        })
+
+    return sorted(rows.values(), key=lambda row: row["observation_date"])

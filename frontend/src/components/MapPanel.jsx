@@ -11,6 +11,8 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { fetchMapLayer } from "../api/endpoints";
+import DrawSiteLayer from "./map/DrawSiteLayer";
+import NewSiteForm from "./map/NewSiteForm";
 import { ringToLatLngs } from "../utils/geo";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
@@ -150,8 +152,34 @@ export default function MapPanel({
   recenterSignal = 0,
   onRecenter,
   activeYear,
+  onSiteCreated,
 }) {
   const containerRef = useRef(null);
+  const [drawing, setDrawing] = useState(false);
+  const [drawPoints, setDrawPoints] = useState([]);
+  const [formOpen, setFormOpen] = useState(false);
+
+  const startDrawing = () => {
+    setDrawPoints([]);
+    setFormOpen(false);
+    setDrawing(true);
+  };
+
+  const stopDrawing = () => {
+    setDrawing(false);
+    setFormOpen(false);
+    setDrawPoints([]);
+  };
+
+  const finishDrawing = () => {
+    setDrawing(false);
+    setFormOpen(true);
+  };
+
+  const handleSiteSaved = (site) => {
+    stopDrawing();
+    onSiteCreated?.(site);
+  };
   const [activeLayerIds, setActiveLayerIds] = useState([]);
   const [layerData, setLayerData] = useState({});
 
@@ -233,6 +261,11 @@ export default function MapPanel({
             recenterSignal={recenterSignal}
           />
           <OverlayWatcher onToggle={toggleOverlay} />
+          <DrawSiteLayer
+            active={drawing}
+            points={drawPoints}
+            onAddPoint={(point) => setDrawPoints((previous) => [...previous, point])}
+          />
 
           <LayersControl position="topright">
             {BASE_LAYERS.map((layer, index) => (
@@ -278,7 +311,9 @@ export default function MapPanel({
                         weight: isSelected ? 3 : 2,
                       }}
                       eventHandlers={{
-                        click: () => onSelectSite?.(site.id),
+                        click: () => {
+                          if (!drawing) onSelectSite?.(site.id);
+                        },
                       }}
                     >
                       <Popup>
@@ -294,6 +329,43 @@ export default function MapPanel({
             </LayersControl.Overlay>
           </LayersControl>
         </MapContainer>
+
+        <div className="map-draw-bar">
+          {!drawing && !formOpen && (
+            <button type="button" className="map-tool-button map-tool-button-primary" onClick={startDrawing}>
+              Draw a site
+            </button>
+          )}
+
+          {drawing && (
+            <>
+              <span className="map-draw-hint">
+                Click on the map to add corners · {drawPoints.length} added
+              </span>
+              <button
+                type="button"
+                className="map-tool-button"
+                onClick={() => setDrawPoints((previous) => previous.slice(0, -1))}
+                disabled={drawPoints.length === 0}
+              >
+                Undo
+              </button>
+              <button type="button" className="map-tool-button" onClick={stopDrawing}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="map-tool-button map-tool-button-primary"
+                onClick={finishDrawing}
+                disabled={drawPoints.length < 3}
+              >
+                Finish
+              </button>
+            </>
+          )}
+        </div>
+
+        {formOpen && <NewSiteForm points={drawPoints} onSaved={handleSiteSaved} onCancel={stopDrawing} />}
 
         <div className="map-legend">
           <p className="map-legend-title">Site status</p>
