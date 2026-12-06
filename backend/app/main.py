@@ -38,7 +38,7 @@ app.add_middleware(
     allow_origin_regex=(
         r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
         if settings.ENVIRONMENT == "development"
-        else None
+        else r"^https://geoground[a-z0-9-]*\.vercel\.app$"
     ),
     allow_credentials=True,
     allow_methods=["*"],
