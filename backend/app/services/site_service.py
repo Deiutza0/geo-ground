@@ -1,13 +1,15 @@
 from collections import defaultdict
 import csv
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import io
+import logging
 import math
 from typing import Any
 from uuid import UUID
 from sqlalchemy.orm import Session
 
-from app.integrations.gee.aggregator import fetch_full_site_telemetry
+from app.integrations.gee.client import GEEClientError
+from app.integrations.gee.aggregator import bundle_to_snapshot_rows, fetch_full_site_telemetry
 from app.integrations.gee.validator import InvalidPolygonError, validate_romania_polygon
 from app.models.geometry_utils import wkb_element_to_geojson
 from app.models.spatial import SiteCategory
@@ -24,6 +26,11 @@ from app.schemas.site import (
 )
 from app.services.alert_engine import evaluate_site_anomalies
 from app.services.intelligence_service import SiteNotFoundError
+
+
+logger = logging.getLogger(__name__)
+
+LIVE_RECENT_DAYS = 365
 
 
 class InvalidSitePolygonError(Exception):
@@ -108,20 +115,39 @@ class SiteService:
         )
 
         if payload.run_live_gee:
-            telemetry_bundle = fetch_full_site_telemetry(geojson_dict)
-            snapshots_payload = (
-                telemetry_bundle.get("snapshots", [])
-                if isinstance(telemetry_bundle, dict)
-                else []
-            )
-            if snapshots_payload:
-                self.site_repo.upsert_snapshots(site.id, snapshots_payload)
-                orm_snapshots = self.site_repo.get_snapshots_for_site(site.id)
-                alert_result = evaluate_site_anomalies(site.id, orm_snapshots)
-                if alert_result:
-                    self.site_repo.save_alert(alert_result)
+            try:
+                self._load_live_telemetry(site.id, payload.geometry.coordinates)
+            except GEEClientError as exc:
+                logger.warning("Site %s saved without satellite data: %s", site.id, exc)
 
         return self.get_monitored_site(site.id)
+
+    def _load_live_telemetry(self, site_id: UUID, polygon_coords: list[list[list[float]]]) -> int:
+        """
+        Downloads the satellite history of a new site from Earth Engine, saves it and runs the alert engine.
+        Recent year: Sentinel-2 NDVI and Sentinel-1 radar. History: Landsat summers from 2000.
+        :param site_id: the id of the site that was just created
+        :param polygon_coords: the polygon in GeoJSON format [[[lon, lat], ...]]
+        :return: the number of snapshot rows saved
+        """
+        today = datetime.now(timezone.utc).date()
+        bundle = fetch_full_site_telemetry(
+            polygon_coords=polygon_coords,
+            recent_start_date=(today - timedelta(days=LIVE_RECENT_DAYS)).isoformat(),
+            recent_end_date=today.isoformat(),
+            historical_start_year=2000,
+            historical_end_year=today.year,
+            include_historical=True,
+        )
+        rows = bundle_to_snapshot_rows(bundle)
+        if not rows:
+            return 0
+
+        self.site_repo.upsert_snapshots(site_id, rows)
+        orm_snapshots = self.site_repo.get_snapshots_for_site(site_id)
+        if len(orm_snapshots) >= 2:
+            self.site_repo.save_alert(evaluate_site_anomalies(site_id, orm_snapshots))
+        return len(rows)
 
     def get_site_timeline(
         self,
@@ -409,9 +435,10 @@ class SiteService:
     @staticmethod
     def _resolve_site_category(sector_type: str | None) -> SiteCategory | str:
         if sector_type:
-            upper = sector_type.upper()
+            upper = sector_type.upper().replace("_", " ")
             for member in SiteCategory:
-                if member.name.upper() in upper or upper in member.name.upper():
+                name = member.name.replace("_", " ")
+                if name in upper or upper in name:
                     return member
         return next(iter(SiteCategory))
 
