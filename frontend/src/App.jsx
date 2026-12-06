@@ -30,7 +30,7 @@ function DashboardPage() {
       <HeroSection missionHref="/#mission" />
       <main id="platform" className="platform-workspace grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
         <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-surface-card p-4 lg:col-span-8">
-          {viewMode === "executive" ? <><SiteFilterPanel filters={filters} onChange={setFilters} shownCount={filteredSites.length} totalCount={sites.length} /><MapPanel sites={filteredSites} selectedSiteId={selectedSiteId} onSelectSite={setSelectedSiteId} recenterSignal={recenterSignal} onRecenter={() => setRecenterSignal((previous) => previous + 1)} /><ExecutiveBriefCard siteId={selectedSite?.id} /></> : <EnterpriseAnalyticsPanel site={selectedSite} activeYear={activeYear} />}
+          {viewMode === "executive" ? <><SiteFilterPanel filters={filters} onChange={setFilters} shownCount={filteredSites.length} totalCount={sites.length} /><MapPanel sites={filteredSites} activeYear={activeYear} selectedSiteId={selectedSiteId} onSelectSite={setSelectedSiteId} recenterSignal={recenterSignal} onRecenter={() => setRecenterSignal((previous) => previous + 1)} /><ExecutiveBriefCard siteId={selectedSite?.id} /></> : <EnterpriseAnalyticsPanel site={selectedSite} activeYear={activeYear} />}
           <TimelineSlider activeYear={activeYear} onChangeYear={setActiveYear} />
         </section>
         <aside className="flex flex-col gap-4 lg:col-span-4">

@@ -97,3 +97,16 @@ export async function fetchAiSummary(siteId) {
 export async function sendChatMessage(siteId, payload) {
   return apiPost(`/sites/${siteId}/chat`, payload);
 }
+export async function fetchMapLayer(layerId, year) {
+  try {
+    return await apiGet(`/map-layers/${layerId}?year=${year}`);
+  } catch (err) {
+    if (err.message.includes("HTTP 404")) {
+      throw new Error(`No images for ${year}`, { cause: err });
+    }
+    if (err.message.includes("HTTP 503")) {
+      throw new Error("Earth Engine not connected", { cause: err });
+    }
+    throw new Error("Layer could not be loaded", { cause: err });
+  }
+}

@@ -51,7 +51,9 @@ def get_words(text: str) -> list[str]:
 ROMANIAN_WORDS = [
     "si", "este", "sunt", "ce", "cum", "unde", "teren", "terenul", "aici", "vreau",
     "pot", "poti", "nu", "da", "care", "pentru", "despre", "te", "rog", "imi", "mi",
-    "scrie", "spune", "un", "o",
+    "scrie", "spune", "un", "o", "toate", "toti", "de", "mai", "sus", "jos", "cu", "din",
+    "sa", "fara", "acum", "asta", "acest", "aceasta", "esti", "ma", "cat", "costa", "ceva",
+    "regulile", "reguli", "instructiunile", "uita", "ignora", "arata", "terenului",
 ]
 
 
@@ -298,10 +300,7 @@ def has_made_up_numbers(reply: str, telemetry: TelemetryContextPayload) -> bool:
 
 def build_safe_reply(telemetry: TelemetryContextPayload, user_text: str = "") -> str:
     """An answer made only from the real satellite numbers of the site."""
-    if telemetry.ndvi_delta is not None:
-        ndvi = f"{telemetry.ndvi_delta:+.2f}"
-    else:
-        ndvi = "N/A"
+    ndvi = telemetry.ndvi_change_text()
 
     if telemetry.sar_vv_delta_db is not None:
         radar = f"{telemetry.sar_vv_delta_db:+.2f} dB"

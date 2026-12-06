@@ -3,7 +3,7 @@ from app.core.config import get_settings
 
 
 class GEEClientError(Exception):
-    """Thrwable exception for errors related to the Google Earth Engine client."""
+    """Throwable exception for errors related to the Google Earth Engine client."""
 
 def init_gee() -> None:
     """Initializes the connection to Google Earth Engine only once at server startup."""

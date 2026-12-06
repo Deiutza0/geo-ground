@@ -149,12 +149,17 @@ class IntelligenceService:
         :return: Telemetry context payload containing site metadata, alert-derived
             measurements, and historical trend notes.
         """
-        site = self.site_repo.get_site_by_id(site_id)
+        try:
+            site_uuid = UUID(str(site_id))
+        except ValueError as exc:
+            raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.") from exc
+
+        site = self.site_repo.get_site_by_id(site_uuid).first()
         if site is None:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.")
 
-        latest_alert = self.site_repo.get_latest_alert(site_id)
-        snapshots = self.site_repo.get_snapshots_for_site(site_id)
+        latest_alert = self.site_repo.get_latest_alert(site_uuid)
+        snapshots = self.site_repo.get_snapshots_for_site(site_uuid)
 
         historical_notes = self._summarize_historical_snapshots(
             snapshots=snapshots, active_year=active_year
@@ -178,15 +183,12 @@ class IntelligenceService:
             ndvi_baseline=self._safe_float(getattr(latest_alert, "ndvi_baseline", None)),
             ndvi_current=self._safe_float(getattr(latest_alert, "ndvi_current", None)),
             ndvi_delta=self._safe_float(getattr(latest_alert, "ndvi_delta", None)),
-
+            ndvi_delta_pct=self._safe_float(getattr(latest_alert, "ndvi_delta_pct", None)),
             sar_vv_delta_db=self._safe_float(
-                getattr(latest_alert, "sar_vv_delta_db", None)
-                or getattr(latest_alert, "vv_delta_db", None)
+                self._first_present(latest_alert, "sar_vv_delta_db", "vv_delta_db")
             ),
-
             sar_vh_delta_db=self._safe_float(
-                getattr(latest_alert, "sar_vh_delta_db", None)
-                or getattr(latest_alert, "vh_delta_db", None)
+                self._first_present(latest_alert, "sar_vh_delta_db", "vh_delta_db")
             ),
             lst_current_c=self._safe_float(getattr(latest_alert, "lst_current_c", None)),
             lst_delta_c=self._safe_float(getattr(latest_alert, "lst_delta_c", None)),
@@ -225,9 +227,9 @@ class IntelligenceService:
                 all_years.append(year)
                 if active_year is not None and year == active_year:
                     sensor = getattr(snap, "sensor", "UNKNOWN")
-                    ndvi = getattr(snap, "ndvi_mean", None) or getattr(snap, "ndvi", None)
-                    vv = getattr(snap, "vv_mean", None) or getattr(snap, "sar_vv", None)
-                    lst = getattr(snap, "lst_c", None)
+                    ndvi = IntelligenceService._first_present(snap, "ndvi_mean", "ndvi")
+                    vv = IntelligenceService._first_present(snap, "sar_vv_db", "vv_mean", "sar_vv")
+                    lst = IntelligenceService._first_present(snap, "lst_celsius", "lst_c")
                     year_focus_records.append(
                         f"{obs_date} [{sensor}]: NDVI={ndvi}, VV={vv} dB, LST={lst} °C"
                     )
@@ -250,14 +252,29 @@ class IntelligenceService:
         Extract concise metric pills for the Executive View UI.
         """
         badges: list[str] = []
-        if telemetry.ndvi_delta is not None:
-            badges.append(f"NDVI {telemetry.ndvi_delta:+.2f}")
+        if telemetry.ndvi_delta is not None or telemetry.ndvi_delta_pct is not None:
+            badges.append(f"NDVI {telemetry.ndvi_change_text()}")
         if telemetry.sar_vv_delta_db is not None:
             badges.append(f"SAR VV {telemetry.sar_vv_delta_db:+.2f} dB")
         if telemetry.lst_delta_c is not None:
             badges.append(f"LST {telemetry.lst_delta_c:+.1f} °C")
         badges.append(f"Confidence {telemetry.confidence_score * 100:.0f}%")
         return badges
+
+    @staticmethod
+    def _first_present(obj: Any, *names: str) -> Any:
+        """
+        Returns the first attribute that exists and is not None.
+        Unlike `a or b`, a real value of 0 is kept.
+        :param obj: the object to read from (alert or snapshot)
+        :param names: the attribute names to try, in order
+        :return: the first value found, or None
+        """
+        for name in names:
+            value = getattr(obj, name, None)
+            if value is not None:
+                return value
+        return None
 
     @staticmethod
     def _safe_float(value: Any) -> float | None:

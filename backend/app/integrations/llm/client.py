@@ -213,7 +213,7 @@ class GeminiClient:
 
     @staticmethod
     def _deterministic_executive_fallback(telemetry: TelemetryContextPayload) -> str:
-        ndvi_str = f"{telemetry.ndvi_delta:+.2f}" if telemetry.ndvi_delta is not None else "N/A"
+        ndvi_str = telemetry.ndvi_change_text()
         vv_str = (
             f"{telemetry.sar_vv_delta_db:+.2f} dB"
             if telemetry.sar_vv_delta_db is not None
@@ -232,7 +232,7 @@ class GeminiClient:
 
     @staticmethod
     def _deterministic_chat_fallback(telemetry: TelemetryContextPayload) -> str:
-        ndvi_str = f"{telemetry.ndvi_delta:+.2f}" if telemetry.ndvi_delta is not None else "N/A"
+        ndvi_str = telemetry.ndvi_change_text()
         vv_str = (
             f"{telemetry.sar_vv_delta_db:+.2f} dB"
             if telemetry.sar_vv_delta_db is not None
