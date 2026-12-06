@@ -11,7 +11,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const messagesEndRef = useRef(null);
+  const messagesBoxRef = useRef(null);
 
   useEffect(() => {
     if (!activeSite) {
@@ -30,7 +30,8 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   }, [activeSite?.id]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const box = messagesBoxRef.current;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
   async function handleSend(textToSend) {
@@ -121,7 +122,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
       </div>
 
       {/* Zona de mesaje */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={messagesBoxRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {!activeSite ? (
           <div className="flex h-full items-center justify-center text-center text-xs text-slate-500">
             Select a parcel from the map or portfolio list to activate contextual telemetry Q&amp;A.
@@ -135,7 +136,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
               }`}
             >
               <div
-                className={`max-w-[90%] rounded-lg px-3.5 py-2.5 text-xs leading-relaxed ${
+                className={`max-w-[90%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
                   msg.role === "user"
                     ? "border border-amber-500/30 bg-amber-500/15 text-slate-100"
                     : msg.isError
@@ -148,19 +149,19 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                 {msg.metrics && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-700/70 pt-2">
                     {msg.metrics.ndvi_delta != null && (
-                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
                         NDVI {Number(msg.metrics.ndvi_delta) >= 0 ? "+" : ""}
                         {Number(msg.metrics.ndvi_delta).toFixed(2)}
                       </span>
                     )}
                     {msg.metrics.sar_vv_delta_db != null && (
-                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
                         VV {Number(msg.metrics.sar_vv_delta_db) >= 0 ? "+" : ""}
                         {Number(msg.metrics.sar_vv_delta_db).toFixed(2)} dB
                       </span>
                     )}
                     {msg.metrics.confidence_score != null && (
-                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">
                         Conf {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
                       </span>
                     )}
@@ -177,7 +178,6 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
             Synthesizing satellite telemetry...
           </div>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Întrebări rapide */}
@@ -193,7 +193,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                 type="button"
                 disabled={isSending}
                 onClick={() => handleSend(prompt)}
-                className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-left text-[11px] text-slate-300 transition hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50"
+                className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-left text-xs text-slate-300 transition hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -218,12 +218,12 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                 ? "Ask about NDVI, SAR radar, or history..."
                 : "Select a site first..."
             }
-            className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-500/60 focus:outline-none disabled:opacity-50"
+            className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-500/60 focus:outline-none disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={!activeSite || !input.trim() || isSending}
-            className="rounded border border-amber-500/50 bg-amber-500/20 px-3 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded border border-amber-500/50 bg-amber-500/20 px-3 py-2 text-sm font-medium text-amber-200 transition hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Ask
           </button>

@@ -90,8 +90,10 @@ function DashboardPage() {
         </section>
         <aside className="flex flex-col gap-4 lg:col-span-4">
           <SiteDetailsCard site={selectedSite} loading={loadingSites} />
-          <div className="flex min-h-[420px] flex-1 overflow-hidden rounded-xl border border-border-subtle">
-            <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
+          <div className="relative min-h-[520px] flex-1">
+            <div className="absolute inset-0 flex overflow-hidden rounded-xl border border-border-subtle">
+              <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
+            </div>
           </div>
         </aside>
       </main>
