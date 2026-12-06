@@ -62,6 +62,7 @@ function DashboardPage() {
             shownCount={filteredSites.length}
             totalCount={sites.length}
           />
+          <TimelineSlider activeYear={activeYear} onChangeYear={setActiveYear} />
           {viewMode === "executive" ? (
             <>
               <MapPanel
@@ -86,7 +87,6 @@ function DashboardPage() {
               activeYear={activeYear}
             />
           )}
-          <TimelineSlider activeYear={activeYear} onChangeYear={setActiveYear} />
         </section>
         <aside className="flex flex-col gap-4 lg:col-span-4">
           <SiteDetailsCard site={selectedSite} loading={loadingSites} />
