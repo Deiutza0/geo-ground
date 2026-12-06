@@ -2,8 +2,8 @@
 
 @import "./styles/tokens.css";
 @import "./styles/themes.css";
-@import "./styles/base.css";
-@import "./styles/layout.css";
+@import "./styles/base.css" layer(base);
+@import "./styles/layout.css" layer(components);
 @import "./styles/map.css";
 
 /* 2. Punte temporară pentru componentele vechi (Tailwind v4)

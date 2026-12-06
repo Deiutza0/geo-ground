@@ -13,6 +13,7 @@ import "leaflet/dist/leaflet.css";
 import { fetchMapLayer } from "../api/endpoints";
 import DrawSiteLayer from "./map/DrawSiteLayer";
 import NewSiteForm from "./map/NewSiteForm";
+import MapScrollGuard from "./map/MapScrollGuard";
 import { ringToLatLngs } from "../utils/geo";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
@@ -25,6 +26,9 @@ const BASE_LAYERS = [
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19,
+    // In the Dark theme this layer is darkened with a CSS filter (see dashboard.css),
+    // so the same free OpenStreetMap tiles serve both themes and no API key is needed.
+    themed: true,
   },
   {
     name: "Satellite",
@@ -116,7 +120,7 @@ export function MapController({
     const el = containerRef?.current;
     if (!el) return;
 
-    const syncSize = () => map.invalidateSize();
+    const syncSize = () => map.invalidateSize({ pan: false });
     syncSize();
     const t1 = setTimeout(syncSize, 150);
     const t2 = setTimeout(syncSize, 400);
@@ -132,7 +136,7 @@ export function MapController({
   }, [containerRef, map]);
 
   useEffect(() => {
-    map.invalidateSize();
+    map.invalidateSize({ pan: false });
     if (selectedPositions && selectedPositions.length >= 3) {
       map.fitBounds(selectedPositions, { padding: [40, 40], maxZoom: 13 });
     } else if (allPositions && allPositions.length >= 3) {
@@ -243,17 +247,15 @@ export default function MapPanel({
   }, [parsedSites]);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div
-        ref={containerRef}
-        className="relative h-[400px] w-full overflow-hidden rounded-lg border border-border-subtle bg-slate-900"
-      >
+    <div className="gg-map-wrap">
+      <div ref={containerRef} className="gg-map">
         <MapContainer
           center={DEFAULT_CENTER}
           zoom={DEFAULT_ZOOM}
           style={{ height: "100%", width: "100%" }}
-          scrollWheelZoom
+          scrollWheelZoom={false}
         >
+          <MapScrollGuard />
           <MapController
             containerRef={containerRef}
             selectedPositions={selectedSite?.latLngs}
@@ -270,7 +272,12 @@ export default function MapPanel({
           <LayersControl position="topright">
             {BASE_LAYERS.map((layer, index) => (
               <LayersControl.BaseLayer key={layer.name} name={layer.name} checked={index === 0}>
-                <TileLayer url={layer.url} attribution={layer.attribution} maxZoom={layer.maxZoom} />
+                <TileLayer
+                  url={layer.url}
+                  attribution={layer.attribution}
+                  maxZoom={layer.maxZoom}
+                  className={layer.themed ? "gg-basemap" : undefined}
+                />
               </LayersControl.BaseLayer>
             ))}
 
@@ -367,6 +374,15 @@ export default function MapPanel({
 
         {formOpen && <NewSiteForm points={drawPoints} onSaved={handleSiteSaved} onCancel={stopDrawing} />}
 
+        <button
+          type="button"
+          onClick={() => onRecenter?.()}
+          title="Recenter map on selected site"
+          className="gg-btn gg-map__recenter"
+        >
+          Recenter
+        </button>
+
         <div className="map-legend">
           <p className="map-legend-title">Site status</p>
           <p className="map-legend-row">
@@ -383,16 +399,6 @@ export default function MapPanel({
         </div>
       </div>
 
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() => onRecenter?.()}
-          title="Recenter map on selected site"
-          className="rounded-lg border-2 border-accent-amber bg-surface-elevated px-5 py-2.5 text-sm font-bold text-accent-amber shadow-md transition hover:bg-accent-amber hover:text-slate-950 active:scale-95"
-        >
-          Recenter Map
-        </button>
-      </div>
     </div>
   );
 }

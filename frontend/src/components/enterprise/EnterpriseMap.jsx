@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Polygon, Popup, LayersControl } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapController } from "../MapPanel.jsx";
+import MapScrollGuard from "../map/MapScrollGuard.jsx";
 import { ringToLatLngs } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 
@@ -104,19 +105,21 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
 
       <div
         ref={containerRef}
-        className="relative h-[420px] w-full overflow-hidden rounded-lg border border-border-subtle bg-slate-900"
+        className="gg-map"
       >
         <MapContainer
           center={[45.9432, 24.9668]}
           zoom={7}
           style={{ height: "100%", width: "100%" }}
-          scrollWheelZoom
+          scrollWheelZoom={false}
         >
+          <MapScrollGuard />
           <LayersControl position="topright">
             <LayersControl.BaseLayer checked name="Street map">
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                className="gg-basemap"
               />
             </LayersControl.BaseLayer>
             <LayersControl.BaseLayer name="Satellite">

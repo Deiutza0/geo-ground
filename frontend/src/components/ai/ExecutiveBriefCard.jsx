@@ -35,83 +35,56 @@ export default function ExecutiveBriefCard({ siteId }) {
     // if no site is selected, show a message
     if (!siteId) {
         return (
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-5 text-sm text-slate-400">
-                Select a monitored parcel on the map to generate an institutional EO intelligence brief.
+            <div className="gg-card gg-muted">
+                Select a monitored parcel on the map to generate an executive intelligence brief.
             </div>
         );
     }
 
-    // check if the AI summary is available
     const isAmber = brief?.severity === 'AMBER';
 
-    // if the AI summary is not available, show a message
     return (
-    <section className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              isAmber ? 'bg-amber-500' : 'bg-emerald-500'
-            }`}
-          />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            AI Executive Intelligence Brief
-          </h3>
-        </div>
-
-        {brief && (
-          <div className="flex items-center gap-2">
-            <span
-              className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
-                isAmber
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              }`}
-            >
-              {brief.signal_type}
-            </span>
-            <span className="font-mono text-[11px] text-slate-500">
-              {brief.provider_used}
-            </span>
-          </div>
-        )}
-      </div>
-        {loading && (
-        <div className="space-y-2.5 py-2">
-          <div className="h-3.5 w-full animate-pulse rounded bg-slate-800" />
-          <div className="h-3.5 w-5/6 animate-pulse rounded bg-slate-800" />
-          <div className="h-3.5 w-4/6 animate-pulse rounded bg-slate-800" />
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-          Failed to synthesize executive summary: {error}
-        </div>
-      )}
-
-      {!loading && !error && brief && (
-        <>
-          <div className="space-y-3 text-sm leading-relaxed text-slate-300">
-            {brief.summary.split('\n\n').map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-          </div>
-
-          {brief.key_signals?.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800/80 pt-3">
-              {brief.key_signals.map((badge, idx) => (
-                <span
-                  key={idx}
-                  className="rounded border border-slate-700/80 bg-slate-800/70 px-2.5 py-1 font-mono text-xs text-sky-300"
-                >
-                  {badge}
-                </span>
-              ))}
+        <section className="gg-card">
+            <div className="gg-card__head">
+                <div className="gg-brief__title">
+                    <span className={`gg-dot${isAmber ? ' gg-dot--amber' : ''}`} />
+                    <h3 className="gg-card__title">AI executive brief</h3>
+                </div>
+                {brief && (
+                    <div className="gg-brief__meta">
+                        <span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span>
+                        <span className="gg-muted">{brief.provider_used}</span>
+                    </div>
+                )}
             </div>
-          )}
-        </>
-      )}
-    </section>
-  );
+
+            {loading && (
+                <div className="gg-brief__loading">
+                    <div className="gg-skeleton" style={{ width: '100%' }} />
+                    <div className="gg-skeleton" style={{ width: '84%' }} />
+                    <div className="gg-skeleton" style={{ width: '62%' }} />
+                </div>
+            )}
+
+            {error && <div className="gg-notice">Failed to synthesize executive summary: {error}</div>}
+
+            {!loading && !error && brief && (
+                <>
+                    <div className="gg-brief__text">
+                        {brief.summary.split('\n\n').map((paragraph, idx) => (
+                            <p key={idx}>{paragraph}</p>
+                        ))}
+                    </div>
+
+                    {brief.key_signals?.length > 0 && (
+                        <div className="gg-brief__signals">
+                            {brief.key_signals.map((badge, idx) => (
+                                <span key={idx} className="gg-chip">{badge}</span>
+                            ))}
+                        </div>
+                    )}
+                </>
+            )}
+        </section>
+    );
 }

@@ -1,0 +1,547 @@
+/* ============================================================================
+   dashboard.css — Layout and surfaces of the Executive / Enterprise dashboard
+   ============================================================================
+   Loaded last (see main.jsx). It only uses the theme variables from
+   themes.css, so every rule below follows the Dark and the Light theme.
+
+   Building blocks
+     .gg-workspace   page container (centered, max 1440 px)
+     .gg-card        a panel: soft surface, hairline border, rounded corners
+     .gg-card__head  panel title row
+     .gg-label       small uppercase caption
+     .gg-btn         quiet button (add --primary for the filled one)
+     .gg-chip        small status / data tag
+   ============================================================================ */
+
+:root {
+  --gg-card-bg: color-mix(in srgb, var(--bg-surface-primary) 52%, var(--bg-canvas));
+  --gg-card-inset: color-mix(in srgb, var(--bg-canvas) 45%, var(--bg-surface-primary));
+  --gg-line: color-mix(in srgb, var(--text-secondary) 17%, transparent);
+  --gg-line-strong: color-mix(in srgb, var(--text-secondary) 32%, transparent);
+  --gg-radius: 16px;
+  --gg-radius-sm: 10px;
+  --gg-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px rgb(0 0 0 / 0.22);
+}
+
+/* --- Page container ------------------------------------------------------- */
+.gg-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px 24px 64px;
+}
+
+@media (min-width: 1100px) {
+  .gg-workspace {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    /* stretch: both columns end on the same line; the assistant takes up the slack */
+    align-items: stretch;
+  }
+}
+
+.gg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* --- Card ----------------------------------------------------------------- */
+.gg-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--gg-line);
+  border-radius: var(--gg-radius);
+  background: var(--gg-card-bg);
+  box-shadow: var(--gg-shadow);
+}
+
+.gg-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gg-card--inset {
+  background: var(--gg-card-inset);
+  box-shadow: none;
+}
+
+.gg-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gg-card__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.gg-label {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gg-muted {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+/* --- Buttons and chips ---------------------------------------------------- */
+.gg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--gg-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.gg-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  border-color: var(--text-secondary);
+}
+
+.gg-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.gg-btn--primary {
+  border-color: transparent;
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
+  font-weight: 600;
+}
+
+.gg-btn--primary:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+  border-color: transparent;
+}
+
+.gg-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--gg-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  color: var(--text-secondary);
+  font-family: var(--font-family-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.gg-chip--amber {
+  border-color: color-mix(in srgb, var(--status-amber) 40%, transparent);
+  background: var(--status-amber-surface);
+  color: var(--status-amber);
+}
+
+.gg-chip--green {
+  border-color: color-mix(in srgb, var(--status-green) 40%, transparent);
+  background: var(--status-green-surface);
+  color: var(--status-green);
+}
+
+.gg-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-green);
+}
+
+.gg-dot--amber {
+  background: var(--status-amber);
+}
+
+/* --- Form controls inside the dashboard ----------------------------------- */
+.gg-workspace select,
+.gg-workspace input[type="text"],
+.gg-workspace input[type="email"],
+.gg-workspace input[type="number"],
+.gg-workspace textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--gg-line-strong);
+  border-radius: var(--gg-radius-sm);
+  background: var(--gg-card-inset);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gg-workspace select:focus,
+.gg-workspace input:focus,
+.gg-workspace textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 22%, transparent);
+}
+
+.gg-workspace input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent-primary);
+}
+
+/* Range slider: thin track, round handle */
+.gg-workspace input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gg-line-strong);
+  cursor: pointer;
+}
+
+.gg-workspace input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--bg-canvas);
+  border-radius: 50%;
+  background: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+}
+
+.gg-workspace input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg-canvas);
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+
+/* --- Map frame ------------------------------------------------------------ */
+.gg-map {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  border: 1px solid var(--gg-line);
+  border-radius: var(--gg-radius);
+  background: var(--gg-card-inset);
+  box-shadow: var(--gg-shadow);
+}
+
+.gg-map .leaflet-container {
+  background: var(--gg-card-inset);
+  font-family: inherit;
+}
+
+/* Floating "recenter" button inside the map */
+.gg-map__recenter {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  z-index: 1000;
+}
+
+/* Hint shown over the map until it is clicked, so the page can still scroll */
+.gg-map__hint {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.28);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.gg-map__hint--visible {
+  opacity: 1;
+}
+
+/* --- Tabs ----------------------------------------------------------------- */
+.gg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--gg-line);
+  border-radius: 999px;
+  background: var(--gg-card-inset);
+}
+
+.gg-tab {
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gg-tab:hover {
+  color: var(--text-primary);
+}
+
+.gg-tab[aria-selected="true"] {
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
+  font-weight: 600;
+}
+
+/* --- Key / value rows ----------------------------------------------------- */
+.gg-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.gg-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--gg-line);
+  font-size: 0.8125rem;
+}
+
+.gg-row:last-child {
+  border-bottom: 0;
+}
+
+.gg-row > :first-child {
+  color: var(--text-muted);
+}
+
+.gg-row > :last-child {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+/* --- Assistant ------------------------------------------------------------ */
+.gg-assistant {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 420px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.gg-assistant__head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--gg-line);
+}
+
+.gg-assistant__body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.gg-bubble {
+  max-width: 92%;
+  padding: 10px 14px;
+  border: 1px solid var(--gg-line);
+  border-radius: 14px 14px 14px 4px;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.gg-bubble--user {
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
+}
+
+.gg-bubble--error {
+  border-color: color-mix(in srgb, var(--status-red) 40%, transparent);
+  background: var(--status-red-surface);
+  color: var(--status-red);
+}
+
+.gg-suggest {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--gg-line);
+  border-radius: var(--gg-radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.gg-suggest:hover:not(:disabled) {
+  border-color: var(--gg-line-strong);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  color: var(--text-primary);
+}
+
+.gg-assistant__foot {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--gg-line);
+}
+
+/* --- Skeleton ------------------------------------------------------------- */
+.gg-skeleton {
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  animation: gg-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes gg-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-skeleton {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .gg-workspace {
+    padding: 8px 12px 40px;
+  }
+
+  .gg-map {
+    height: 380px;
+  }
+
+  .gg-assistant {
+    min-height: 480px;
+  }
+}
+
+/* --- Component details ---------------------------------------------------- */
+.gg-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gg-center { text-align: center; padding: 32px 8px; }
+.gg-pre { white-space: pre-line; }
+
+.gg-timeline { padding: 14px 20px; }
+.gg-timeline__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.gg-timeline__track { display: flex; align-items: center; gap: 14px; }
+.gg-timeline__year { color: var(--text-muted); font-family: var(--font-family-mono); font-size: 0.6875rem; }
+
+.gg-filters { padding: 14px 20px; }
+.gg-filters__head { margin-bottom: 0; }
+.gg-filters__count { margin-left: 8px; vertical-align: middle; }
+.gg-filters__actions { display: flex; align-items: center; gap: 10px; }
+.gg-filters__grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--gg-line); }
+@media (min-width: 720px) { .gg-filters__grid { grid-template-columns: 1fr 1fr 1fr; } }
+.gg-filters__checks { display: flex; flex-direction: column; gap: 8px; }
+.gg-filters__value { color: var(--text-primary); font-family: var(--font-family-mono); }
+.gg-filters__note { margin-top: 14px; font-size: 0.72rem; }
+.gg-field { display: flex; flex-direction: column; gap: 10px; }
+.gg-check { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 0.8125rem; cursor: pointer; }
+
+.gg-details { display: flex; flex-direction: column; gap: 14px; }
+.gg-details__name { color: var(--text-primary); font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.gg-details__box { padding: 14px 16px; }
+.gg-details__box .gg-label { display: block; margin-bottom: 4px; }
+.gg-details__note { margin-top: 10px; font-size: 0.72rem; }
+.gg-alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--status-amber) 30%, transparent); border-radius: var(--gg-radius-sm); background: var(--status-amber-surface); }
+.gg-alert .gg-dot { margin-top: 6px; flex: none; }
+.gg-alert__title { color: var(--text-primary); font-size: 0.875rem; font-weight: 600; }
+
+.gg-brief__title { display: flex; align-items: center; gap: 10px; }
+.gg-brief__meta { display: flex; align-items: center; gap: 10px; }
+.gg-brief__loading { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.gg-brief__text { display: flex; flex-direction: column; gap: 10px; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.65; }
+.gg-brief__signals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--gg-line); }
+.gg-notice { padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--status-amber) 35%, transparent); border-radius: var(--gg-radius-sm); background: var(--status-amber-surface); color: var(--text-primary); font-size: 0.8125rem; }
+
+.gg-assistant__title { margin-bottom: 4px; }
+.gg-msg { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 12px; }
+.gg-msg--user { align-items: flex-end; }
+.gg-msg__metrics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--gg-line); }
+.gg-typing { display: flex; align-items: center; gap: 8px; }
+.gg-typing__dot { animation: gg-pulse 1s ease-in-out infinite; }
+.gg-suggestions { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.gg-suggestions .gg-label { margin-bottom: 2px; }
+.gg-ask { display: flex; align-items: center; gap: 8px; }
+
+.gg-map-wrap { min-width: 0; }
+.gg-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 280px; text-align: center; border-style: dashed; }
+.gg-enterprise-head__title { margin: 4px 0 2px; color: var(--text-primary); font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; }
+.gg-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (min-width: 900px) { .gg-grid-2 { grid-template-columns: 1fr 1fr; } }
+.gg-grid-2 .gg-card__title { margin-bottom: 8px; }
+.gg-table-scroll { max-height: 230px; overflow-y: auto; }
+.gg-table { width: 100%; font-family: var(--font-family-mono); font-size: 0.75rem; text-align: left; }
+.gg-table th { position: sticky; top: 0; padding: 6px 0; background: var(--gg-card-bg); color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--gg-line); }
+.gg-table td { padding: 6px 0; color: var(--text-secondary); border-bottom: 1px solid var(--gg-line); }
+.gg-table td:first-child { color: var(--text-muted); }
+
+/* Keep Leaflet's internal z-indexes inside the map so it never paints over the sticky header. */
+.gg-map { isolation: isolate; }
+
+/* Enterprise tabs written with Tailwind classes: bring them onto the same surfaces. */
+.gg-workspace .bg-surface-elevated {
+  background: var(--gg-card-bg);
+}
+.gg-workspace .bg-surface-elevated.rounded-lg,
+.gg-workspace .bg-surface-elevated.rounded-xl {
+  border-radius: var(--gg-radius);
+  border-color: var(--gg-line);
+  box-shadow: var(--gg-shadow);
+}
+.gg-workspace .bg-surface-base {
+  background: var(--gg-card-inset);
+}
+.gg-workspace .border-border-subtle {
+  border-color: var(--gg-line);
+}
+.gg-workspace h3.uppercase {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+}
+
+/* --------------------------------------------------------------------------
+   Dark basemap without an API key
+   --------------------------------------------------------------------------
+   The free OpenStreetMap tiles exist only in a light version. In the Dark
+   theme the base layer is inverted and hue-corrected, which turns the same
+   tiles into a dark map. Only the street layer carries .gg-basemap, so the
+   Satellite / Terrain layers and the NDVI, radar and temperature overlays keep
+   their real colours. */
+:root:not([data-theme="light"]) .gg-basemap {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.75);
+}

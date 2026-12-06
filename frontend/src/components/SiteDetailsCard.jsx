@@ -7,55 +7,61 @@ function yesNo(value) {
 export default function SiteDetailsCard({ site, loading }) {
   const zoning = getZoning(site);
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface-card p-4">
-      <h2 className="text-sm font-semibold text-text-primary">
-        Site Details &amp; Alerts
-      </h2>
+    <div className="gg-card">
+      <div className="gg-card__head">
+        <h2 className="gg-card__title">Site details</h2>
+        {site && (
+          <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
+            {site.latest_alert?.signal_type || site.status || "—"}
+          </span>
+        )}
+      </div>
 
       {loading ? (
-        <p className="mt-2 text-xs text-text-muted">Loading sites...</p>
+        <p className="gg-muted">Loading sites…</p>
       ) : site ? (
-        <div className="mt-2 space-y-2 text-xs">
-          <p className="font-medium text-text-primary">{site.name}</p>
-          <p className="text-text-muted">
-            Region: {site.city || site.region || "—"} • Status:{" "}
-            {site.latest_alert?.signal_type || site.status || "—"}
-          </p>
+        <div className="gg-details">
+          <div>
+            <p className="gg-details__name">{site.name}</p>
+            <p className="gg-muted">{site.city || site.region || "—"}</p>
+          </div>
+
           {zoning && (
-            <div className="rounded-md border border-border-subtle bg-surface-elevated p-2 text-text-secondary">
-              <p className="font-medium text-text-primary">Zoning (illustrative)</p>
-              <p className="mt-0.5 text-[11px] text-text-muted">
-                {zoning.landStatus} • {zoning.urbanismDoc || "no urbanism plan"} • flood risk: {yesNo(zoning.floodZone)} • protected area: {zoning.protectedArea === "none" ? "No" : zoning.protectedArea} • utilities: {yesNo(zoning.utilities)} • road access: {yesNo(zoning.roadAccess)}
-              </p>
-              <p className="mt-1 text-[10px] text-text-muted">
+            <div className="gg-card gg-card--inset gg-details__box">
+              <p className="gg-label">Zoning · illustrative</p>
+              <div className="gg-rows">
+                <div className="gg-row"><span>Land</span><span>{zoning.landStatus}</span></div>
+                <div className="gg-row"><span>Urbanism plan</span><span>{zoning.urbanismDoc || "none"}</span></div>
+                <div className="gg-row"><span>Flood risk</span><span>{yesNo(zoning.floodZone)}</span></div>
+                <div className="gg-row"><span>Protected area</span><span>{zoning.protectedArea === "none" ? "No" : zoning.protectedArea}</span></div>
+                <div className="gg-row"><span>Utilities</span><span>{yesNo(zoning.utilities)}</span></div>
+                <div className="gg-row"><span>Road access</span><span>{yesNo(zoning.roadAccess)}</span></div>
+              </div>
+              <p className="gg-muted gg-details__note">
                 Confirm with the Urbanism Certificate and land registry extract.
               </p>
             </div>
           )}
-          {Array.isArray(site.alerts) && site.alerts.length > 0 && (
-            <div className="space-y-1 pt-1">
-              {site.alerts.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="rounded-md border border-border-subtle bg-surface-elevated p-2 text-text-secondary"
-                >
-                  <p className="font-medium text-amber-400">{alert.title}</p>
-                  <p className="mt-0.5 text-[11px] text-text-muted">
-                    {alert.confirmed_by_radar ? "Confirmed by Radar" : "Unconfirmed"}
+
+          {Array.isArray(site.alerts) &&
+            site.alerts.map((alert) => (
+              <div key={alert.id} className="gg-alert">
+                <span className="gg-dot gg-dot--amber" />
+                <div>
+                  <p className="gg-alert__title">{alert.title}</p>
+                  <p className="gg-muted">
+                    {alert.confirmed_by_radar ? "Confirmed by radar" : "Unconfirmed"}
                     {alert.duration_months !== null && alert.duration_months !== undefined
-                      ? ` • ${alert.duration_months} months active`
+                      ? ` · ${alert.duration_months} months active`
                       : ""}
-                    {alert.winter_uncertain ? " • Uncertain (winter data)" : ""}
+                    {alert.winter_uncertain ? " · Uncertain (winter data)" : ""}
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
         </div>
       ) : (
-        <p className="mt-1 text-xs text-text-muted">
-          Select a site polygon on the map to inspect alerts and telemetry.
-        </p>
+        <p className="gg-muted">Select a parcel on the map to inspect alerts and telemetry.</p>
       )}
     </div>
   );
