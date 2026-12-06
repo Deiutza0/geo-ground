@@ -62,14 +62,14 @@ export default function ChartsTab({ site, activeYear }) {
       <div className="grid grid-cols-3 gap-3 text-center text-xs">
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
           <p className="text-text-muted">NDVI change</p>
-          <p className={`font-mono text-sm font-bold ${ndviDelta < -0.1 ? "text-amber-400" : "text-emerald-400"}`}>
+          <p className={`font-mono text-sm font-bold ${ndviDelta < -0.1 ? "text-status-amber" : "text-status-green"}`}>
             {ndviDelta >= 0 ? "+" : ""}
             {ndviDelta.toFixed(2)}
           </p>
         </div>
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
           <p className="text-text-muted">SAR VV change</p>
-          <p className={`font-mono text-sm font-bold ${sarDelta > 1.5 ? "text-amber-400" : "text-emerald-400"}`}>
+          <p className={`font-mono text-sm font-bold ${sarDelta > 1.5 ? "text-status-amber" : "text-status-green"}`}>
             {sarDelta >= 0 ? "+" : ""}
             {sarDelta.toFixed(1)} dB
           </p>
@@ -90,9 +90,9 @@ export default function ChartsTab({ site, activeYear }) {
               <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 10, fill: "#94a3b8" }} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <ReferenceLine yAxisId="l" x={activeYear} stroke="#eab308" strokeDasharray="4 4" />
-              <Line yAxisId="l" type="monotone" dataKey="ndvi" name="NDVI" stroke="#22c55e" dot={false} strokeWidth={2} />
-              <Line yAxisId="r" type="monotone" dataKey="sar_db" name="SAR VV (dB)" stroke="#38bdf8" dot={false} strokeWidth={2} />
+              <ReferenceLine yAxisId="l" x={activeYear} stroke="#c98a2b" strokeDasharray="4 4" />
+              <Line yAxisId="l" type="monotone" dataKey="ndvi" name="NDVI" stroke="#5fa585" dot={false} strokeWidth={2} />
+              <Line yAxisId="r" type="monotone" dataKey="sar_db" name="SAR VV (dB)" stroke="#7f9fc4" dot={false} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -104,8 +104,8 @@ export default function ChartsTab({ site, activeYear }) {
               <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#94a3b8" }} />
               <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} domain={["auto", "auto"]} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <ReferenceLine x={activeYear} stroke="#eab308" strokeDasharray="4 4" />
-              <Line type="monotone" dataKey="lst_c" name="LST (°C)" stroke="#f97316" dot={false} strokeWidth={2} />
+              <ReferenceLine x={activeYear} stroke="#c98a2b" strokeDasharray="4 4" />
+              <Line type="monotone" dataKey="lst_c" name="LST (°C)" stroke="#c97f5a" dot={false} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -117,7 +117,7 @@ export default function ChartsTab({ site, activeYear }) {
               <XAxis type="number" dataKey="ndvi" name="NDVI" tick={{ fontSize: 10, fill: "#94a3b8" }} domain={["auto", "auto"]} />
               <YAxis type="number" dataKey="sar_db" name="SAR VV (dB)" tick={{ fontSize: 10, fill: "#94a3b8" }} domain={["auto", "auto"]} />
               <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ strokeDasharray: "3 3" }} />
-              <Scatter data={state.points} fill="#eab308" />
+              <Scatter data={state.points} fill="#c98a2b" />
             </ScatterChart>
           </ResponsiveContainer>
         </ChartCard>

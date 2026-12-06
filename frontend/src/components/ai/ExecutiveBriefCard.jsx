@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchExecutiveSummary } from "../../api/intelligenceApi.js";
+import { formatAiProvider } from "../../utils/aiProvider.js";
 
 export default function ExecutiveBriefCard({ siteId }) {
     // result of the last finished request: which site it was for, plus the summary or the error
@@ -53,7 +54,7 @@ export default function ExecutiveBriefCard({ siteId }) {
                 {brief && (
                     <div className="gg-brief__meta">
                         <span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span>
-                        <span className="gg-muted">{brief.provider_used}</span>
+                        <span className="gg-provider">{formatAiProvider(brief.provider_used)}</span>
                     </div>
                 )}
             </div>

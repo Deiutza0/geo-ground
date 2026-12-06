@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
+import { formatAiProvider } from "../../utils/aiProvider.js";
 
 const QUICK_PROMPTS = [
   "Summarize physical ground changes on this parcel.",
@@ -11,7 +12,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const messagesEndRef = useRef(null);
+  const bodyRef = useRef(null);
 
   useEffect(() => {
     if (!activeSite) {
@@ -30,7 +31,9 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   }, [activeSite?.id]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // scroll only the message list, never the page
+    const body = bodyRef.current;
+    body?.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
   async function handleSend(textToSend) {
@@ -94,7 +97,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         </p>
       </div>
 
-      <div className="gg-assistant__body">
+      <div className="gg-assistant__body" ref={bodyRef}>
         {!activeSite ? (
           <p className="gg-muted gg-center">
             Select a parcel from the map or portfolio list to ask questions about it.
@@ -124,13 +127,16 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                       </span>
                     )}
                     {msg.metrics.confidence_score != null && (
-                      <span className="gg-chip gg-chip--amber">
+                      <span className="gg-chip">
                         Conf {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
                       </span>
                     )}
                   </div>
                 )}
               </div>
+              {msg.provider && (
+                <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider)}</span>
+              )}
             </div>
           ))
         )}
@@ -141,7 +147,6 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
             Analysing…
           </p>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       <div className="gg-assistant__foot">

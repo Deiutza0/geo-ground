@@ -7,9 +7,9 @@ import { ringToLatLngs } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 
 const OWNERSHIP_COLOR = {
-  private: "#38bdf8",
-  state: "#ef4444",
-  municipal: "#eab308",
+  private: "#5b7fa6",
+  state: "#b04a4a",
+  municipal: "#c98a2b",
   unknown: "#94a3b8",
 };
 
@@ -57,7 +57,7 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
   const allPoints = useMemo(() => visible.flatMap((s) => s.latLngs), [visible]);
 
   function colorFor(site) {
-    if (colorBy === "signal") return site.status === "amber" ? "#eab308" : "#16a34a";
+    if (colorBy === "signal") return site.status === "amber" ? "#c98a2b" : "#3f8f6b";
     return OWNERSHIP_COLOR[site.ownership];
   }
 
@@ -176,8 +176,8 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
               ))
             : (
               <>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-yellow-500" />Alert</span>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-green-600" />Stable</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#c98a2b]" />Alert</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#3f8f6b]" />Stable</span>
               </>
             )}
         </div>

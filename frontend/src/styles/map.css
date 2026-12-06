@@ -248,7 +248,7 @@
 }
 
 .map-site-form-error {
-  color: #f87171;
+  color: var(--status-red);
 }
 
 .map-site-form-buttons {

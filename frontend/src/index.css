@@ -25,4 +25,5 @@
 
   --color-status-green: var(--status-green);
   --color-status-amber: var(--status-amber);
+  --color-status-red: var(--status-red);
 }

@@ -1,14 +1,14 @@
 const OWNERSHIP_STYLE = {
-  private: { label: "Private", cls: "border-sky-500/40 bg-sky-500/10 text-sky-300" },
-  state: { label: "State-owned", cls: "border-red-500/40 bg-red-500/10 text-red-300" },
-  municipal: { label: "Municipal / local council", cls: "border-amber-500/40 bg-amber-500/10 text-amber-300" },
-  unknown: { label: "Unverified", cls: "border-border-subtle bg-surface-base text-text-muted" },
+  private: { label: "Private", cls: "" },
+  state: { label: "State-owned", cls: "gg-chip--red" },
+  municipal: { label: "Municipal / local council", cls: "gg-chip--amber" },
+  unknown: { label: "Unverified", cls: "" },
 };
 
 const PERMIT_STYLE = {
-  likely: { label: "Permit likely obtainable", cls: "text-emerald-400" },
-  conditional: { label: "Conditional – extra approvals needed", cls: "text-amber-400" },
-  unlikely: { label: "Permit unlikely in current state", cls: "text-red-400" },
+  likely: { label: "Permit likely obtainable", cls: "gg-chip--green" },
+  conditional: { label: "Conditional – extra approvals needed", cls: "gg-chip--amber" },
+  unlikely: { label: "Permit unlikely in current state", cls: "gg-chip--red" },
 };
 
 function Row({ label, value }) {
@@ -41,7 +41,7 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
               Ownership
             </h3>
-            <span className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${own.cls}`}>
+            <span className={`gg-chip ${own.cls}`}>
               {own.label}
             </span>
           </div>
@@ -69,7 +69,7 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
               {registry.restrictions.map((r) => (
                 <li
                   key={r.label}
-                  className={r.blocking ? "text-red-300" : "text-amber-300"}
+                  className={r.blocking ? "text-status-red" : "text-status-amber"}
                 >
                   {r.blocking ? "✕" : "!"} {r.label}
                 </li>
@@ -85,14 +85,14 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
               Building Permit Feasibility
             </h3>
-            <span className={`text-sm font-bold ${permitStyle.cls}`}>
+            <span className={`gg-chip ${permitStyle.cls}`}>
               {permitStyle.label} • {permit.score}%
             </span>
           </div>
           <ul className="mt-3 space-y-1.5 text-xs">
             {permit.requirements.map((r) => (
               <li key={r.label} className="flex items-start gap-2">
-                <span className={r.met ? "text-emerald-400" : "text-red-400"}>
+                <span className={r.met ? "text-status-green" : "text-status-red"}>
                   {r.met ? "✓" : "✕"}
                 </span>
                 <span className="text-text-secondary">{r.label}</span>

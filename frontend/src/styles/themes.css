@@ -65,15 +65,17 @@
 
   /* --- Satellite signal status ------------------------------------------- */
   /* Baseline / stable signal */
-  --status-green: var(--status-green-bright);           /* #22c55e */
+  --status-green: var(--status-green-bright);           /* #7fb69b */
   /* Construction / land clearing alert */
-  --status-amber: var(--status-amber-bright);           /* #f59e0b */
-  /* Form errors */
-  --status-red: var(--status-red-bright);               /* #ef4444 */
+  --status-amber: var(--status-amber-bright);           /* #d3ac6a */
+  /* Errors and blocking issues */
+  --status-red: var(--status-red-bright);               /* #dd8e8e */
   /* Soft tinted backgrounds for status pills */
-  --status-green-surface: color-mix(in srgb, var(--status-green) 16%, transparent);
-  --status-amber-surface: color-mix(in srgb, var(--status-amber) 16%, transparent);
-  --status-red-surface: color-mix(in srgb, var(--status-red) 16%, transparent);
+  --status-green-surface: color-mix(in srgb, var(--status-green) 10%, transparent);
+  --status-amber-surface: color-mix(in srgb, var(--status-amber) 10%, transparent);
+  --status-red-surface: color-mix(in srgb, var(--status-red) 10%, transparent);
+  /* Neutral data tags */
+  --status-slate: var(--status-slate-bright);
 
   /* --- Effects ------------------------------------------------------------ */
   /* Dimmed layer behind the login window */
@@ -101,7 +103,7 @@
 
   /* --- Hero section artwork ----------------------------------------------- */
   /* Soft glow that follows the mouse cursor */
-  --hero-spotlight: rgb(var(--palette-aubergine-rgb) / 0.6);
+  --hero-spotlight: rgb(var(--palette-aubergine-rgb) / 0.28);
   /* Faint topographic contour lines (always visible) */
   --hero-topo-line: rgb(var(--palette-rose-rgb) / 0.1);
   /* Same lines, brighter, revealed around the mouse cursor */
@@ -157,15 +159,17 @@
 
   /* --- Satellite signal status ------------------------------------------- */
   /* Baseline / stable signal */
-  --status-green: var(--status-green-deep);             /* #15803d */
+  --status-green: var(--status-green-deep);             /* #2f6b4f */
   /* Construction / land clearing alert */
-  --status-amber: var(--status-amber-deep);             /* #b45309 */
-  /* Form errors */
-  --status-red: var(--status-red-deep);                 /* #b91c1c */
+  --status-amber: var(--status-amber-deep);             /* #7d5418 */
+  /* Errors and blocking issues */
+  --status-red: var(--status-red-deep);                 /* #973434 */
   /* Soft tinted backgrounds for status pills */
-  --status-green-surface: color-mix(in srgb, var(--status-green) 12%, transparent);
-  --status-amber-surface: color-mix(in srgb, var(--status-amber) 12%, transparent);
-  --status-red-surface: color-mix(in srgb, var(--status-red) 12%, transparent);
+  --status-green-surface: color-mix(in srgb, var(--status-green) 8%, transparent);
+  --status-amber-surface: color-mix(in srgb, var(--status-amber) 8%, transparent);
+  --status-red-surface: color-mix(in srgb, var(--status-red) 8%, transparent);
+  /* Neutral data tags */
+  --status-slate: var(--status-slate-deep);
 
   /* --- Effects ------------------------------------------------------------ */
   /* Dimmed layer behind the login window */
@@ -193,7 +197,7 @@
 
   /* --- Hero section artwork ----------------------------------------------- */
   /* Soft glow that follows the mouse cursor */
-  --hero-spotlight: rgb(var(--palette-rose-rgb) / 0.65);
+  --hero-spotlight: rgb(var(--palette-rose-rgb) / 0.3);
   /* Faint topographic contour lines (always visible) */
   --hero-topo-line: rgb(var(--palette-aubergine-rgb) / 0.12);
   /* Same lines, darker, revealed around the mouse cursor */

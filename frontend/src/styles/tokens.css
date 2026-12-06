@@ -50,12 +50,14 @@
      3. Status colours — satellite signal indicators
         "bright" versions suit the Dark theme, "deep" versions the Light theme.
      -------------------------------------------------------------------------- */
-  --status-green-bright: #22c55e;
-  --status-green-deep: #15803d;
-  --status-amber-bright: #f59e0b;
-  --status-amber-deep: #b45309;
-  --status-red-bright: #ef4444;  /* Used for form errors only */
-  --status-red-deep: #b91c1c;    /* Used for form errors only */
+  --status-green-bright: #7fb69b;  /* Tempered emerald */
+  --status-green-deep: #2f6b4f;
+  --status-amber-bright: #d3ac6a;  /* Tempered amber */
+  --status-amber-deep: #7d5418;
+  --status-red-bright: #dd8e8e;    /* Tempered crimson: errors and blocking issues */
+  --status-red-deep: #973434;
+  --status-slate-bright: #b4bfcd;  /* Neutral data tags */
+  --status-slate-deep: #475569;
 
   /* --------------------------------------------------------------------------
      4. Spacing scale (1 unit = 0.25rem = 4px at the default font size)

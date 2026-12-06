@@ -47,8 +47,8 @@ const BASE_LAYERS = [
 ];
 
 const SITE_COLORS = {
-  green: "#16a34a",
-  amber: "#eab308",
+  green: "#3f8f6b",
+  amber: "#c98a2b",
 };
 
 const SATELLITE_LAYERS = [

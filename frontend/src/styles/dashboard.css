@@ -37,8 +37,16 @@
 @media (min-width: 1100px) {
   .gg-workspace {
     grid-template-columns: minmax(0, 1fr) 380px;
-    /* stretch: both columns end on the same line; the assistant takes up the slack */
-    align-items: stretch;
+    align-items: start;
+    padding-bottom: 16px; /* same gap as the pinned assistant, so it stays put at the page end */
+  }
+
+  /* Pinned below the navbar for the whole height of the viewport */
+  .gg-workspace > .gg-assistant {
+    position: sticky;
+    top: calc(var(--navbar-height) + 16px);
+    height: calc(100vh - var(--navbar-height) - 32px);
+    height: calc(100dvh - var(--navbar-height) - 32px);
   }
 }
 
@@ -47,6 +55,19 @@
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+}
+
+/* Executive brief + site details, side by side with equal heights */
+.gg-insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 1280px) {
+  .gg-insights {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 
 /* --- Card ----------------------------------------------------------------- */
@@ -145,26 +166,40 @@
 .gg-chip {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border: 1px solid var(--gg-line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  color: var(--text-secondary);
-  font-family: var(--font-family-mono);
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--status-slate) 26%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--status-slate) 8%, transparent);
+  color: var(--status-slate);
   font-size: 0.6875rem;
-  line-height: 1.4;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
 }
 
 .gg-chip--amber {
-  border-color: color-mix(in srgb, var(--status-amber) 40%, transparent);
+  border-color: color-mix(in srgb, var(--status-amber) 30%, transparent);
   background: var(--status-amber-surface);
   color: var(--status-amber);
 }
 
 .gg-chip--green {
-  border-color: color-mix(in srgb, var(--status-green) 40%, transparent);
+  border-color: color-mix(in srgb, var(--status-green) 30%, transparent);
   background: var(--status-green-surface);
   color: var(--status-green);
+}
+
+.gg-chip--red {
+  border-color: color-mix(in srgb, var(--status-red) 30%, transparent);
+  background: var(--status-red-surface);
+  color: var(--status-red);
+}
+
+/* Which AI model wrote the text */
+.gg-provider {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.4;
 }
 
 .gg-dot {
@@ -340,19 +375,30 @@
 
 .gg-row > :last-child {
   color: var(--text-primary);
-  font-family: var(--font-family-mono);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* A status tag in a value row keeps its own severity colour and size */
+.gg-row > .gg-chip:last-child { font-size: 0.6875rem; }
+.gg-row > .gg-chip--amber:last-child { color: var(--status-amber); }
+.gg-row > .gg-chip--green:last-child { color: var(--status-green); }
 
 /* --- Assistant ------------------------------------------------------------ */
 .gg-assistant {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 420px;
+  height: min(640px, 85vh); /* stacked layout; the two-column rule above overrides it */
+  min-height: 360px;
   overflow: hidden;
   padding: 0;
+}
+
+.gg-assistant__head,
+.gg-assistant__foot {
+  flex: none;
 }
 
 .gg-assistant__head {
@@ -365,6 +411,7 @@
   min-height: 0;
   padding: 16px 20px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .gg-bubble {
@@ -376,6 +423,7 @@
   color: var(--text-primary);
   font-size: 0.8125rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .gg-bubble--user {
@@ -443,10 +491,6 @@
   .gg-map {
     height: 380px;
   }
-
-  .gg-assistant {
-    min-height: 480px;
-  }
 }
 
 /* --- Component details ---------------------------------------------------- */
@@ -484,12 +528,14 @@
 .gg-brief__meta { display: flex; align-items: center; gap: 10px; }
 .gg-brief__loading { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
 .gg-brief__text { display: flex; flex-direction: column; gap: 10px; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.65; }
+.gg-brief__text > p:first-child { color: var(--text-primary); }
 .gg-brief__signals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--gg-line); }
 .gg-notice { padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--status-amber) 35%, transparent); border-radius: var(--gg-radius-sm); background: var(--status-amber-surface); color: var(--text-primary); font-size: 0.8125rem; }
 
 .gg-assistant__title { margin-bottom: 4px; }
 .gg-msg { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 12px; }
 .gg-msg--user { align-items: flex-end; }
+.gg-msg__provider { margin: 4px 0 0 4px; }
 .gg-msg__metrics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--gg-line); }
 .gg-typing { display: flex; align-items: center; gap: 8px; }
 .gg-typing__dot { animation: gg-pulse 1s ease-in-out infinite; }

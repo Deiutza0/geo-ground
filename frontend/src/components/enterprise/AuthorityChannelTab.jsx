@@ -132,7 +132,7 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-text-primary">{m.subject}</p>
-                  <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                  <span className="gg-chip gg-chip--amber">
                     {m.status || "sent"}
                   </span>
                 </div>

@@ -38,6 +38,14 @@ function DashboardPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const filteredSites = useMemo(() => filterSites(sites, filters), [sites, filters]);
 
+  // Same brief + details row under the map in both views.
+  const insights = (
+    <div className="gg-insights">
+      <ExecutiveBriefCard siteId={selectedSite?.id} />
+      <SiteDetailsCard site={selectedSite} loading={loadingSites} />
+    </div>
+  );
+
   return (
     <div className="app-shell">
       <TopNavbar
@@ -74,7 +82,7 @@ function DashboardPage() {
                 onRecenter={() => setRecenterSignal((previous) => previous + 1)}
                 onSiteCreated={addSite}
               />
-              <ExecutiveBriefCard siteId={selectedSite?.id} />
+              {insights}
             </>
           ) : (
             <EnterpriseAnalyticsPanel
@@ -85,13 +93,11 @@ function DashboardPage() {
               recenterSignal={recenterSignal}
               onRecenter={() => setRecenterSignal((previous) => previous + 1)}
               activeYear={activeYear}
+              insights={insights}
             />
           )}
         </section>
-        <aside className="gg-stack">
-          <SiteDetailsCard site={selectedSite} loading={loadingSites} />
-          <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
-        </aside>
+        <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
       </main>
     </div>
   );

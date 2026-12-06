@@ -82,7 +82,7 @@ export default function TeamTab() {
         >
           Send invitation
         </button>
-        {error && <p className="w-full text-xs text-red-400">{error}</p>}
+        {error && <p className="w-full text-xs text-status-red">{error}</p>}
       </form>
 
       <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
@@ -127,7 +127,7 @@ export default function TeamTab() {
                   <td className="py-2">
                     <span
                       className={
-                        m.status === "active" ? "text-emerald-400" : "text-amber-400"
+                        m.status === "active" ? "text-status-green" : "text-status-amber"
                       }
                     >
                       {m.status}
@@ -138,7 +138,7 @@ export default function TeamTab() {
                       <button
                         type="button"
                         onClick={() => handleRemove(m.id)}
-                        className="text-[11px] text-red-400 hover:underline"
+                        className="text-[11px] text-status-red hover:underline"
                       >
                         Remove
                       </button>

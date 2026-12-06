@@ -28,6 +28,7 @@ export default function EnterpriseAnalyticsPanel({
   onSelectSite,
   recenterSignal = 0,
   onRecenter,
+  insights = null,
 }) {
   const [tab, setTab] = useState("overview");
   const [presetAuthority, setPresetAuthority] = useState(null);
@@ -80,6 +81,7 @@ export default function EnterpriseAnalyticsPanel({
         recenterSignal={recenterSignal}
         onRecenter={onRecenter}
       />
+      {insights}
       <div className="gg-card gg-enterprise-head">
         <div>
           <p className="gg-label">Enterprise analytics</p>
