@@ -2,7 +2,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ringToLatLngs, formatAreaM2 } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import ChartsTab from "./ChartsTab.jsx";
-import EnterpriseMap from "./EnterpriseMap.jsx";
+import ChangeDetectionTab from "./ChangeDetectionTab.jsx";
+import NdviSarWorkflowTab from "./NdviSarWorkflowTab.jsx";
+import MonitoringTab from "./MonitoringTab.jsx";
+import AIIntelligenceTab from "./AIIntelligenceTab.jsx";
 import LandPermitTab from "./LandPermitTab.jsx";
 import AuthorityChannelTab from "./AuthorityChannelTab.jsx";
 import TeamTab from "./TeamTab.jsx";
@@ -11,15 +14,17 @@ import MapPanel from "../MapPanel";
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "map", label: "Map" },
-  { id: "charts", label: "Charts" },
+  { id: "charts", label: "Telemetry" },
+  { id: "change", label: "Change Detection" },
+  { id: "workflow", label: "NDVI / SAR Workflow" },
+  { id: "monitoring", label: "Monitoring & Alerts" },
+  { id: "ai", label: "AI Intelligence" },
   { id: "land", label: "Land & Permit" },
   { id: "authorities", label: "Authorities" },
   { id: "team", label: "Team" },
   { id: "export", label: "Export" },
 ];
 
-// Props noi (opționale): `sites` și `onSelectSite` pentru harta cu toate parcelele.
 export default function EnterpriseAnalyticsPanel({
   site,
   activeYear,
@@ -28,6 +33,7 @@ export default function EnterpriseAnalyticsPanel({
   onSelectSite,
   recenterSignal = 0,
   onRecenter,
+  onSiteCreated,
 }) {
   const [tab, setTab] = useState("overview");
   const [presetAuthority, setPresetAuthority] = useState(null);
@@ -50,20 +56,36 @@ export default function EnterpriseAnalyticsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- doar la schimbarea parcelei
   }, [siteId]);
 
+  // Aceeași hartă ca la Executive (straturi, satelit, desenare parcelă), mereu vizibilă.
+  const mapView = (
+    <MapPanel
+      sites={sites}
+      activeYear={activeYear}
+      selectedSiteId={selectedSiteId ?? site?.id}
+      onSelectSite={onSelectSite}
+      recenterSignal={recenterSignal}
+      onRecenter={onRecenter}
+      onSiteCreated={onSiteCreated}
+    />
+  );
+
   if (!site) {
     return (
-      <div className="flex min-h-[380px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border-subtle p-6 text-center text-sm text-text-muted">
-        <p className="font-medium text-text-primary">Enterprise Analytics</p>
-        <p className="mt-1 text-xs">
-          Select a monitored parcel to view telemetry, land ownership, permit feasibility and reports.
-        </p>
+      <div className="flex flex-1 flex-col gap-5 rounded-xl border border-border-subtle bg-surface-card p-5">
+        {mapView}
+        <div className="flex min-h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-border-subtle p-6 text-center text-sm text-text-muted">
+          <p className="font-medium text-text-primary">Enterprise Analytics</p>
+          <p className="mt-1 text-xs">
+            Select a monitored parcel to view telemetry, change detection, land ownership, permit feasibility and reports.
+          </p>
+        </div>
       </div>
     );
   }
 
   const polygonLatLngs = site.polygon ? ringToLatLngs(site.polygon) : [];
   const rawCoords = Array.isArray(site.polygon) ? site.polygon : [];
-  const mapSites = Array.isArray(sites) && sites.length > 0 ? sites : [site];
+  const siteList = Array.isArray(sites) && sites.length > 0 ? sites : [site];
 
   function contactAuthority(id) {
     setPresetAuthority(id);
@@ -72,14 +94,7 @@ export default function EnterpriseAnalyticsPanel({
 
   return (
     <div className="flex flex-1 flex-col gap-5 rounded-xl border border-border-subtle bg-surface-card p-5">
-      <MapPanel
-        sites={mapSites}
-        activeYear={activeYear}
-        selectedSiteId={selectedSiteId ?? site.id}
-        onSelectSite={onSelectSite}
-        recenterSignal={recenterSignal}
-        onRecenter={onRecenter}
-      />
+      {mapView}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div>
           <h2 className="text-base font-bold tracking-tight text-text-primary">
@@ -179,10 +194,11 @@ export default function EnterpriseAnalyticsPanel({
         </div>
       )}
 
-      {tab === "map" && (
-        <EnterpriseMap sites={mapSites} selectedSiteId={site.id} onSelectSite={onSelectSite} />
-      )}
       {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} />}
+      {tab === "change" && <ChangeDetectionTab site={site} activeYear={activeYear} />}
+      {tab === "workflow" && <NdviSarWorkflowTab site={site} activeYear={activeYear} />}
+      {tab === "monitoring" && <MonitoringTab site={site} sites={siteList} onSelectSite={onSelectSite} />}
+      {tab === "ai" && <AIIntelligenceTab site={site} activeYear={activeYear} registry={registry} />}
       {tab === "land" && (
         <LandPermitTab registry={registry} loading={registryLoading} onContactAuthority={contactAuthority} />
       )}

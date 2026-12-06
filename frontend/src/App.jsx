@@ -84,6 +84,7 @@ function DashboardPage() {
               onSelectSite={setSelectedSiteId}
               recenterSignal={recenterSignal}
               onRecenter={() => setRecenterSignal((previous) => previous + 1)}
+              onSiteCreated={addSite}
               activeYear={activeYear}
             />
           )}
