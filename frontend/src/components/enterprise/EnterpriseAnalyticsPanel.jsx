@@ -7,6 +7,7 @@ import LandPermitTab from "./LandPermitTab.jsx";
 import AuthorityChannelTab from "./AuthorityChannelTab.jsx";
 import TeamTab from "./TeamTab.jsx";
 import ExportTab from "./ExportTab.jsx";
+import MapPanel from "../MapPanel";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -19,7 +20,15 @@ const TABS = [
 ];
 
 // Props noi (opționale): `sites` și `onSelectSite` pentru harta cu toate parcelele.
-export default function EnterpriseAnalyticsPanel({ site, activeYear, sites, onSelectSite }) {
+export default function EnterpriseAnalyticsPanel({
+  site,
+  activeYear,
+  sites = [],
+  selectedSiteId,
+  onSelectSite,
+  recenterSignal = 0,
+  onRecenter,
+}) {
   const [tab, setTab] = useState("overview");
   const [presetAuthority, setPresetAuthority] = useState(null);
   const [reg, setReg] = useState({ siteId: null, data: null });
@@ -63,6 +72,14 @@ export default function EnterpriseAnalyticsPanel({ site, activeYear, sites, onSe
 
   return (
     <div className="flex flex-1 flex-col gap-5 rounded-xl border border-border-subtle bg-surface-card p-5">
+      <MapPanel
+        sites={mapSites}
+        activeYear={activeYear}
+        selectedSiteId={selectedSiteId ?? site.id}
+        onSelectSite={onSelectSite}
+        recenterSignal={recenterSignal}
+        onRecenter={onRecenter}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div>
           <h2 className="text-base font-bold tracking-tight text-text-primary">
@@ -174,6 +191,9 @@ export default function EnterpriseAnalyticsPanel({ site, activeYear, sites, onSe
       )}
       {tab === "team" && <TeamTab />}
       {tab === "export" && <ExportTab site={site} activeYear={activeYear} registry={registry} />}
+    </div>
+  );
+}
     </div>
   );
 }

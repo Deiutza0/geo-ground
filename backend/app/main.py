@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.db.session import add_missing_columns
 from app.integrations.gee.client import init_gee, check_gee_connection, GEEClientError
 from app.api.v1.router import api_router
 
@@ -17,6 +18,10 @@ async def lifespan(app: FastAPI):
         logger.info("Google Earth Engine initialized successfully.")
     except GEEClientError as e:
         logger.error(f"Error: {e}")
+    try:
+        add_missing_columns()
+    except Exception as e:
+        logger.error(f"Could not update the database columns: {e}")
     yield
 
 app = FastAPI(

@@ -41,8 +41,11 @@ export default function SiteDetailsCard({ site, loading }) {
                 >
                   <p className="font-medium text-amber-400">{alert.title}</p>
                   <p className="mt-0.5 text-[11px] text-text-muted">
-                    {alert.confirmed_by_radar ? "Confirmed by Radar" : "Unconfirmed"} •{" "}
-                    {alert.duration_months} months active
+                    {alert.confirmed_by_radar ? "Confirmed by Radar" : "Unconfirmed"}
+                    {alert.duration_months !== null && alert.duration_months !== undefined
+                      ? ` • ${alert.duration_months} months active`
+                      : ""}
+                    {alert.winter_uncertain ? " • Uncertain (winter data)" : ""}
                   </p>
                 </div>
               ))}
