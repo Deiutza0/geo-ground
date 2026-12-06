@@ -4,6 +4,7 @@
 @import "./styles/themes.css";
 @import "./styles/base.css";
 @import "./styles/layout.css";
+@import "./styles/map.css";
 
 /* 2. Punte temporară pentru componentele vechi (Tailwind v4)
    Leagă clasele vechi (ex: bg-surface-base) de variabilele din themes.css,

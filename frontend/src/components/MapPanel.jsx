@@ -1,10 +1,47 @@
 import { useEffect, useMemo, useRef } from "react";
-import { MapContainer, TileLayer, Polygon, Popup, useMap } from "react-leaflet";
+import {
+  LayerGroup,
+  LayersControl,
+  MapContainer,
+  Polygon,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { ringToLatLngs } from "../utils/geo";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
 const DEFAULT_ZOOM = 7;
+
+const BASE_LAYERS = [
+  {
+    name: "Streets",
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  },
+  {
+    name: "Satellite",
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution:
+      "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+    maxZoom: 19,
+  },
+  {
+    name: "Terrain",
+    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    attribution:
+      'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
+    maxZoom: 17,
+  },
+];
+
+const SITE_COLORS = {
+  green: "#16a34a",
+  amber: "#eab308",
+};
 
 export function MapController({
   containerRef,
@@ -85,11 +122,6 @@ export default function MapPanel({
           style={{ height: "100%", width: "100%" }}
           scrollWheelZoom
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
           <MapController
             containerRef={containerRef}
             selectedPositions={selectedSite?.latLngs}
@@ -97,34 +129,58 @@ export default function MapPanel({
             recenterSignal={recenterSignal}
           />
 
-          {parsedSites.map((site) => {
-            const isAmber = site.status === "amber";
-            const isSelected = site.id === selectedSite?.id;
+          <LayersControl position="topright">
+            {BASE_LAYERS.map((layer, index) => (
+              <LayersControl.BaseLayer key={layer.name} name={layer.name} checked={index === 0}>
+                <TileLayer url={layer.url} attribution={layer.attribution} maxZoom={layer.maxZoom} />
+              </LayersControl.BaseLayer>
+            ))}
 
-            return (
-              <Polygon
-                key={site.id}
-                positions={site.latLngs}
-                pathOptions={{
-                  color: isAmber ? "#eab308" : "#16a34a",
-                  fillColor: isAmber ? "#eab308" : "#16a34a",
-                  fillOpacity: isSelected ? 0.35 : 0.18,
-                  weight: isSelected ? 3 : 2,
-                }}
-                eventHandlers={{
-                  click: () => onSelectSite?.(site.id),
-                }}
-              >
-                <Popup>
-                  <div className="text-slate-900">
-                    <p className="font-semibold">{site.name}</p>
-                    <p className="text-xs">Status: {site.status || "green"}</p>
-                  </div>
-                </Popup>
-              </Polygon>
-            );
-          })}
+            <LayersControl.Overlay name="Monitored sites" checked>
+              <LayerGroup>
+                {parsedSites.map((site) => {
+                  const isAmber = site.status === "amber";
+                  const isSelected = site.id === selectedSite?.id;
+
+                  return (
+                    <Polygon
+                      key={site.id}
+                      positions={site.latLngs}
+                      pathOptions={{
+                        color: isAmber ? SITE_COLORS.amber : SITE_COLORS.green,
+                        fillColor: isAmber ? SITE_COLORS.amber : SITE_COLORS.green,
+                        fillOpacity: isSelected ? 0.35 : 0.18,
+                        weight: isSelected ? 3 : 2,
+                      }}
+                      eventHandlers={{
+                        click: () => onSelectSite?.(site.id),
+                      }}
+                    >
+                      <Popup>
+                        <div className="text-slate-900">
+                          <p className="font-semibold">{site.name}</p>
+                          <p className="text-xs">Status: {site.status || "green"}</p>
+                        </div>
+                      </Popup>
+                    </Polygon>
+                  );
+                })}
+              </LayerGroup>
+            </LayersControl.Overlay>
+          </LayersControl>
         </MapContainer>
+
+        <div className="map-legend">
+          <p className="map-legend-title">Site status</p>
+          <p className="map-legend-row">
+            <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.green }} />
+            Stable
+          </p>
+          <p className="map-legend-row">
+            <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.amber }} />
+            Change detected
+          </p>
+        </div>
       </div>
 
       <div className="flex items-center justify-end">
