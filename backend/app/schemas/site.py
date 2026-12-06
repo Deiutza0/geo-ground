@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 class GeoJSONPolygon(BaseModel):
     """
@@ -10,6 +10,7 @@ class GeoJSONPolygon(BaseModel):
     type: Literal["Polygon"] = "Polygon"
     coordinates: list[list[list[float]]] = Field(
         ...,
+        min_length=1,
         description="Linear rings of [longitude, latitude] coordinate pairs.",
     )
 
@@ -19,6 +20,9 @@ class SiteCreateRequest(BaseModel):
     Payload for registering and analyzing a custom commercial real-estate parcel.
     The geometry must be a valid GeoJSON Polygon in EPSG:4326.
     """
+    # "   " must not pass min_length as a valid name / city.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(..., min_length=2, max_length=160)
     city: str = Field(..., min_length=2, max_length=80)
     sector_type: str = Field(

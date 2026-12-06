@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import math
 from typing import Any
 from uuid import UUID
 
@@ -94,16 +95,18 @@ class IntelligenceService:
         :return: Chat response containing the generated reply, referenced telemetry
             metrics, site identifier, and provider information.
         """
+        # Load the site first: an unknown site must give "not found", even for a blocked message.
+        telemetry = self._load_site_telemetry(site_id, active_year=request.active_year)
+
         input_check = check_user_message(request.message)
         if not input_check.allowed:
             return SiteChatResponse(
-                site_id=str(site_id),
+                site_id=telemetry.site_id,
                 reply=input_check.safe_reply,
                 referenced_metrics={"guardrail": input_check.reason},
                 provider_used="guardrail",
             )
 
-        telemetry = self._load_site_telemetry(site_id, active_year=request.active_year)
         result = self.llm_client.generate_chat_reply(
             telemetry=telemetry,
             user_message=request.message,
@@ -154,7 +157,7 @@ class IntelligenceService:
         except ValueError as exc:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.") from exc
 
-        site = self.site_repo.get_site_by_id(site_uuid).first()
+        site = self.site_repo.get_site_by_id(site_uuid)
         if site is None:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.")
 
@@ -176,10 +179,11 @@ class IntelligenceService:
             severity=getattr(latest_alert, "severity", "GREEN")
             if latest_alert
             else "GREEN",
-            confidence_score=self._safe_float(
-                getattr(latest_alert, "confidence_score", 0.0)
-            )
-            or 0.0,
+            # The payload only accepts [0, 1]: clamp so a bad stored value cannot crash the endpoint.
+            confidence_score=min(
+                max(self._safe_float(getattr(latest_alert, "confidence_score", 0.0)) or 0.0, 0.0),
+                1.0,
+            ),
             ndvi_baseline=self._safe_float(getattr(latest_alert, "ndvi_baseline", None)),
             ndvi_current=self._safe_float(getattr(latest_alert, "ndvi_current", None)),
             ndvi_delta=self._safe_float(getattr(latest_alert, "ndvi_delta", None)),
@@ -281,6 +285,8 @@ class IntelligenceService:
         if value is None:
             return None
         try:
-            return float(value)
+            number = float(value)
         except (TypeError, ValueError):
             return None
+        # NaN / Inf are not usable numbers (and break JSON serialisation).
+        return number if math.isfinite(number) else None

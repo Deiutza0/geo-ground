@@ -60,6 +60,9 @@ def validate_romania_polygon(
             f"The polygon must contain at least 4 coordinates (3 vertices + closing point). Received: {len(outer_ring)}."
         )
 
+    if not isinstance(outer_ring, list):
+        raise InvalidPolygonError("The outer ring of the polygon must be a list of coordinates.")
+
     if outer_ring[0] != outer_ring[-1]:
         raise InvalidPolygonError(
             "The polygon must be closed. The first and last coordinates must be identical."
@@ -70,32 +73,42 @@ def validate_romania_polygon(
             raise InvalidPolygonError(f"Invalid coordinate at index {idx}: {point}.")
 
         lon, lat = point[0], point[1]
+        if (
+            isinstance(lon, bool) or isinstance(lat, bool)
+            or not isinstance(lon, (int, float)) or not isinstance(lat, (int, float))
+            or not math.isfinite(lon) or not math.isfinite(lat)
+        ):
+            raise InvalidPolygonError(f"Coordinate at index {idx} must contain finite numbers: {point}.")
 
         # Catches the classic Leaflet mistake [lat, lon] vs GeoJSON [lon, lat]
         if 43.0 <= lon <= 49.0 and 20.0 <= lat <= 30.0:
             raise InvalidPolygonError(
-                f"The order of coordinates seems to be [lat, lon] instead of [lon, lat]: [lat, lon] = [{lon}, {lat}]."
+                f"The order of coordinates seems to be [lat, lon] instead of [lon, lat]: [lat, lon] = [{lon}, {lat}]. "
                 "The GeoJSON standard requires the first coordinate to be the longitude, and the second to be the latitude."
             )
 
         if not (ROMANIA_LON_MIN <= lon <= ROMANIA_LON_MAX and ROMANIA_LAT_MIN <= lat <= ROMANIA_LAT_MAX):
             raise InvalidPolygonError(
-                f"The point [{lon}, {lat}] is outside the Romanian territory."
+                f"The point [{lon}, {lat}] is outside the Romanian territory "
                 f"(the MVP scope is limited to Romania)"
             )
+
+    if len({(pt[0], pt[1]) for pt in outer_ring[:-1]}) < 3:
+        raise InvalidPolygonError("The polygon must contain at least 3 distinct vertices.")
 
     area_sq_km = _approx_polygon_area_sq_km(outer_ring)
 
     if area_sq_km <= 0.0001:
-        raise InvalidPolygonError("The polygon surface is too small (minimum 100 m^2")
+        raise InvalidPolygonError("The polygon surface is too small (minimum 100 m^2).")
 
     if area_sq_km > max_area_sq_km:
         raise InvalidPolygonError(
-            f"The polygon surface ({area_sq_km: .2f} km^2) is too large. It exceeds the maximum allowed area of {max_area_sq_km: .2f} km^2. for satellite processing."
+            f"The polygon surface ({area_sq_km:.2f} km^2) is too large. It exceeds the maximum "
+            f"allowed area of {max_area_sq_km:.2f} km^2 for satellite processing."
         )
 
     return {
         "area_sq_km": round(area_sq_km, 4),
         "area_hectares": round(area_sq_km * 100, 2),
         "vertex_count": len(outer_ring) - 1,
-    }
+    }

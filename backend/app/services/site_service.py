@@ -4,9 +4,13 @@ from datetime import date, datetime, timedelta, timezone
 import io
 import logging
 import math
+import re
+import unicodedata
 from typing import Any
 from uuid import UUID
 from sqlalchemy.orm import Session
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.integrations.gee.client import GEEClientError
 from app.integrations.gee.aggregator import bundle_to_snapshot_rows, fetch_full_site_telemetry
@@ -64,8 +68,8 @@ class SiteService:
         """
         Return detailed parcel metadata, geometry, latest alert, and archive span.
         """
-        site_uuid = UUID(str(site_id))
-        site = self.site_repo.get_site_by_id(site_uuid).first()
+        site_uuid = self._parse_site_id(site_id)
+        site = self.site_repo.get_site_by_id(site_uuid)
         if site is None:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.")
 
@@ -105,19 +109,24 @@ class SiteService:
 
         category = self._resolve_site_category(payload.sector_type)
 
-        site = self.site_repo.create_site(
-            name=payload.name,
-            city=payload.city,
-            category=category,
-            area_hectares=area_ha or 10.0,
-            geojson_boundary=geojson_dict,
-            metadata_json={"sector": payload.sector_type} if payload.sector_type else None,
-        )
+        try:
+            site = self.site_repo.create_site(
+                name=payload.name,
+                city=payload.city,
+                category=category,
+                area_hectares=area_ha or 10.0,
+                geojson_boundary=geojson_dict,
+                metadata_json={"sector": payload.sector_type} if payload.sector_type else None,
+            )
+        except ValueError as exc:
+            # e.g. a self-intersecting ring that passes the bounds check but is not a valid polygon
+            raise InvalidSitePolygonError(str(exc)) from exc
 
         if payload.run_live_gee:
+            # The site is already saved: a satellite / alert failure must not turn into a 500.
             try:
                 self._load_live_telemetry(site.id, payload.geometry.coordinates)
-            except GEEClientError as exc:
+            except (GEEClientError, ValueError, SQLAlchemyError) as exc:
                 logger.warning("Site %s saved without satellite data: %s", site.id, exc)
 
         return self.get_monitored_site(site.id)
@@ -157,12 +166,14 @@ class SiteService:
         sensor: str | None = None,
     ) -> SiteTimelineResponse:
         """Return chronological multi-sensor observations for the 2000–Present Timeline Slider."""
-        site_uuid = UUID(str(site_id))
-        site = self.site_repo.get_site_by_id(site_uuid).first()
+        site_uuid = self._parse_site_id(site_id)
+        site = self.site_repo.get_site_by_id(site_uuid)
         if site is None:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.")
 
         effective_end_year = end_year or datetime.now(timezone.utc).year
+        if effective_end_year < start_year:
+            raise ValueError("end_year must be greater than or equal to start_year.")
         start_dt = date(start_year, 1, 1)
         end_dt = date(effective_end_year, 12, 31)
 
@@ -183,21 +194,11 @@ class SiteService:
                     observation_date=obs_date,
                     year=obs_date.year,
                     sensor=str(getattr(snap, "sensor", "UNKNOWN")),
-                    ndvi=self._safe_float(
-                        getattr(snap, "ndvi_mean", None) or getattr(snap, "ndvi", None)
-                    ),
-                    sar_vv_db=self._safe_float(
-                        getattr(snap, "sar_vv_db", None)
-                        or getattr(snap, "vv_mean", None)
-                    ),
-                    sar_vh_db=self._safe_float(
-                        getattr(snap, "sar_vh_db", None)
-                        or getattr(snap, "vh_mean", None)
-                    ),
-                    lst_c=self._safe_float(
-                        getattr(snap, "lst_celsius", None)
-                        or getattr(snap, "lst_c", None)
-                    ),
+                    # _first_present keeps real 0.0 values that an `a or b` chain would drop
+                    ndvi=self._safe_float(self._first_present(snap, "ndvi_mean", "ndvi")),
+                    sar_vv_db=self._safe_float(self._first_present(snap, "sar_vv_db", "vv_mean")),
+                    sar_vh_db=self._safe_float(self._first_present(snap, "sar_vh_db", "vh_mean")),
+                    lst_c=self._safe_float(self._first_present(snap, "lst_celsius", "lst_c")),
                     cloud_cover_pct=self._safe_float(
                         getattr(snap, "cloud_cover_pct", None)
                     ),
@@ -220,8 +221,8 @@ class SiteService:
         self, site_id: UUID | str
     ) -> SpectralCorrelationResponse:
         """Align optical NDVI and radar SAR backscatter by month/year and compute Pearson r."""
-        site_uuid = UUID(str(site_id))
-        site = self.site_repo.get_site_by_id(site_uuid).first()
+        site_uuid = self._parse_site_id(site_id)
+        site = self.site_repo.get_site_by_id(site_uuid)
         if site is None:
             raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.")
 
@@ -245,18 +246,10 @@ class SiteService:
             period_key = f"{obs_date.year:04d}-{obs_date.month:02d}"
             buckets[period_key]["dates"].append(obs_date)
 
-            ndvi = self._safe_float(
-                getattr(snap, "ndvi_mean", None) or getattr(snap, "ndvi", None)
-            )
-            vv = self._safe_float(
-                getattr(snap, "sar_vv_db", None) or getattr(snap, "vv_mean", None)
-            )
-            vh = self._safe_float(
-                getattr(snap, "sar_vh_db", None) or getattr(snap, "vh_mean", None)
-            )
-            lst = self._safe_float(
-                getattr(snap, "lst_celsius", None) or getattr(snap, "lst_c", None)
-            )
+            ndvi = self._safe_float(self._first_present(snap, "ndvi_mean", "ndvi"))
+            vv = self._safe_float(self._first_present(snap, "sar_vv_db", "vv_mean"))
+            vh = self._safe_float(self._first_present(snap, "sar_vh_db", "vh_mean"))
+            lst = self._safe_float(self._first_present(snap, "lst_celsius", "lst_c"))
 
             if ndvi is not None:
                 buckets[period_key]["ndvi"].append(ndvi)
@@ -335,11 +328,11 @@ class SiteService:
             writer.writerow(
                 [
                     timeline.site_id,
-                    timeline.site_name,
-                    timeline.city,
+                    self._csv_safe_text(timeline.site_name),
+                    self._csv_safe_text(timeline.city),
                     pt.observation_date.isoformat(),
                     pt.year,
-                    pt.sensor,
+                    self._csv_safe_text(pt.sensor),
                     pt.ndvi if pt.ndvi is not None else "",
                     pt.sar_vv_db if pt.sar_vv_db is not None else "",
                     pt.sar_vh_db if pt.sar_vh_db is not None else "",
@@ -348,12 +341,15 @@ class SiteService:
                 ]
             )
 
-        safe_slug = (
-            timeline.site_name.lower()
-            .replace(" ", "_")
-            .replace("/", "_")
-            .replace("-", "_")
+        # The name goes into the Content-Disposition header, which must be ASCII / latin-1 and
+        # must not contain quotes: "Timișoara" or a '"' in the name would break the response.
+        ascii_name = (
+            unicodedata.normalize("NFKD", timeline.site_name)
+            .encode("ascii", "ignore")
+            .decode("ascii")
+            .lower()
         )
+        safe_slug = re.sub(r"[^a-z0-9]+", "_", ascii_name).strip("_") or "site"
         filename = f"geoground_{safe_slug}_telemetry.csv"
         return filename, buffer.getvalue()
 
@@ -387,29 +383,28 @@ class SiteService:
         severity_val = getattr(latest_alert, "severity", "GREEN") if latest_alert else "GREEN"
         if hasattr(severity_val, "value"):
             severity_val = severity_val.value
+        if severity_val not in ("GREEN", "AMBER"):
+            severity_val = "GREEN"
 
         alert_schema = AlertSummarySchema(
             signal_type=getattr(latest_alert, "signal_type", "BASELINE_STABLE")
             if latest_alert
             else "BASELINE_STABLE",
             severity=severity_val,
-            confidence_score=self._safe_float(
-                getattr(latest_alert, "confidence_score", 0.0)
-            )
-            or 0.0,
+            confidence_score=min(
+                max(self._safe_float(getattr(latest_alert, "confidence_score", 0.0)) or 0.0, 0.0),
+                1.0,
+            ),
             ndvi_baseline=self._safe_float(getattr(latest_alert, "ndvi_baseline", None)),
             ndvi_current=self._safe_float(getattr(latest_alert, "ndvi_current", None)),
-            ndvi_delta=self._safe_float(
-                getattr(latest_alert, "ndvi_delta", None)
-                or getattr(latest_alert, "ndvi_delta_pct", None)
-            ),
+            # Absolute NDVI delta only: the stored ndvi_delta_pct is a percentage (e.g. -42.0)
+            # and must not be shown as an NDVI index delta.
+            ndvi_delta=self._safe_float(getattr(latest_alert, "ndvi_delta", None)),
             sar_vv_delta_db=self._safe_float(
-                getattr(latest_alert, "sar_vv_delta_db", None)
-                or getattr(latest_alert, "vv_delta_db", None)
+                self._first_present(latest_alert, "sar_vv_delta_db", "vv_delta_db")
             ),
             sar_vh_delta_db=self._safe_float(
-                getattr(latest_alert, "sar_vh_delta_db", None)
-                or getattr(latest_alert, "vh_delta_db", None)
+                self._first_present(latest_alert, "sar_vh_delta_db", "vh_delta_db")
             ),
             lst_current_c=self._safe_float(getattr(latest_alert, "lst_current_c", None)),
             lst_delta_c=self._safe_float(getattr(latest_alert, "lst_delta_c", None)),
@@ -433,6 +428,33 @@ class SiteService:
         )
 
     @staticmethod
+    def _parse_site_id(site_id: UUID | str) -> UUID:
+        """A malformed id cannot match any site: report it as "not found" instead of a 500."""
+        try:
+            return UUID(str(site_id))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise SiteNotFoundError(f"Monitored site '{site_id}' was not found.") from exc
+
+    @staticmethod
+    def _first_present(obj: Any, *names: str) -> Any:
+        """Return the first attribute that is not None (a real 0.0 is kept)."""
+        if obj is None:
+            return None
+        for name in names:
+            value = getattr(obj, name, None)
+            if value is not None:
+                return value
+        return None
+
+    @staticmethod
+    def _csv_safe_text(value: Any) -> str:
+        """Neutralise spreadsheet formula injection (=, +, -, @ at the start of a text cell)."""
+        text = "" if value is None else str(value)
+        if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+            return "'" + text
+        return text
+
+    @staticmethod
     def _resolve_site_category(sector_type: str | None) -> SiteCategory | str:
         if sector_type:
             upper = sector_type.upper().replace("_", " ")
@@ -454,16 +476,17 @@ class SiteService:
     @staticmethod
     def _safe_float(value: Any) -> float | None:
         """
-
-        :param value:
-        :return:
+        Convert a value to a finite float.
+        :param value: the raw value (number, numeric string, None)
+        :return: the float, or None when missing, not numeric, NaN or infinite
         """
         if value is None:
             return None
         try:
-            return float(value)
+            number = float(value)
         except (TypeError, ValueError):
             return None
+        return number if math.isfinite(number) else None
 
     @staticmethod
     def _mean(values: list[float]) -> float | None:
@@ -482,11 +505,13 @@ class SiteService:
         :param vv: the SAR VV value at the point
         :return: the spectral regime label (e.g. "VEGETATED_BASELINE", "STRUCTURAL_BUILDUP")
         """
-        if ndvi is not None and vv is not None:
-            if ndvi < 0.30 and vv > -9.5:
+        if ndvi is None:
+            # Without optical data the period cannot be called "vegetated".
+            return "INSUFFICIENT_DATA"
+        if ndvi < 0.30:
+            if vv is not None and vv > -9.5:
                 return "STRUCTURAL_BUILDUP"
-            if ndvi < 0.30:
-                return "EXPOSED_SOIL_OR_PAVED"
+            return "EXPOSED_SOIL_OR_PAVED"
         return "VEGETATED_BASELINE"
 
     @staticmethod
@@ -500,15 +525,19 @@ class SiteService:
         n = len(xs)
         if n < 3 or len(ys) != n:
             return None
+        if not all(math.isfinite(v) for v in (*xs, *ys)):
+            return None
         mean_x = sum(xs) / n
         mean_y = sum(ys) / n
         num = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
         den_x = sum((x - mean_x) ** 2 for x in xs)
         den_y = sum((y - mean_y) ** 2 for y in ys)
         denom = math.sqrt(den_x * den_y)
-        if denom == 0:
+        # A (near-)constant series has no defined correlation; float noise must not yield r = +/-1.
+        if denom <= 1e-12:
             return None
-        return round(num / denom, 4)
+        # Rounding errors can push |r| slightly above 1.
+        return round(max(-1.0, min(1.0, num / denom)), 4)
 
     @staticmethod
     def _interpret_correlation(pearson_r: float | None, sample_count: int) -> str:
@@ -536,4 +565,4 @@ class SiteService:
         return (
             f"Weak or decoupled spectral relationship (r = {pearson_r:+.2f}): surface structure "
             "and vegetation canopy are evolving independently."
-        )
+        )

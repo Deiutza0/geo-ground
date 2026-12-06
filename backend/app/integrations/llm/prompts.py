@@ -5,6 +5,8 @@ commercial real estate workflows. It formats telemetry payloads into a stable
 context block and builds prompt text for executive summaries or assistant
 responses grounded in the supplied parcel metrics.
 """
+import math
+
 from app.schemas.intelligence import TelemetryContextPayload
 
 SYSTEM_PROMPT_EXECUTIVE = """You are a Senior Real Estate & Land Intelligence Advisor at GeoGround.
@@ -58,7 +60,7 @@ def format_telemetry_context(
     :return: Formatted multiline telemetry context.
     """
     def _fmt(val: float | None, suffix: str = "", signed: bool = False) -> str:
-        if val is None:
+        if val is None or not math.isfinite(val):
             return "N/A"
         fmt_str = f"{val:+.2f}" if signed else f"{val:.2f}"
         return f"{fmt_str}{suffix}"
@@ -127,4 +129,4 @@ def build_assistant_prompt(
         f"{context_block}\n\n"
         f"User Question: {user_message}\n"
         "Provide a clear, data-grounded response."
-    )
+    )

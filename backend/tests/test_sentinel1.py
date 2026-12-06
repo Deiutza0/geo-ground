@@ -5,6 +5,11 @@ from app.integrations.gee.client import init_gee
 from app.integrations.gee.sentinel1 import get_sentinel1_sar_series
 
 # Real polygon in the north part of Cluj-Napoca (Dealul Lomb / Tetarom)
+def db_to_linear(value_db: float) -> float:
+    """dB -> linear power, the unit Earth Engine returns after the linear-domain mean."""
+    return 10 ** (value_db / 10.0)
+
+
 CLUJ_TEST_POLYGON = [
     [
         [23.5750, 46.7980],
@@ -22,6 +27,8 @@ class TestSentinel1SAR(unittest.TestCase):
         Offline unit test for get_sentinel1_sar_series.
         Checks that VV/VH are extracted, rounded to 2 decimal places, and sorted by date.
         """
+        # ImageCollection -> filterBounds -> filterDate -> 4 x filter (instrumentMode, VV, VH, orbit pass)
+        # -> select(["VV", "VH"]) -> map(extract_mean_sar) -> getInfo()
         mock_chain = (
             mock_ee.ImageCollection.return_value
             .filterBounds.return_value
@@ -33,11 +40,13 @@ class TestSentinel1SAR(unittest.TestCase):
             .select.return_value
         )
 
+        # The spatial mean is now computed in linear power (10^(dB/10)) inside Earth Engine and
+        # converted back to dB in Python, so reduceRegion returns linear values, not dB.
         mock_chain.map.return_value.getInfo.return_value = {
             "features": [
-                {"properties": {"timestamp": 1749513600000, "vv": -9.8432, "vh": -16.129}},  # 2025-06-10
-                {"properties": {"timestamp": 1748908800000, "vv": -12.456, "vh": -19.001}},  # 2025-06-03
-                {"properties": {"timestamp": 1749000000000, "vv": None, "vh": -18.0}},       # incomplete -> ignored
+                {"properties": {"timestamp": 1749513600000, "vv": db_to_linear(-9.8432), "vh": db_to_linear(-16.129)}},  # 2025-06-10
+                {"properties": {"timestamp": 1748908800000, "vv": db_to_linear(-12.456), "vh": db_to_linear(-19.001)}},  # 2025-06-03
+                {"properties": {"timestamp": 1749000000000, "vv": None, "vh": db_to_linear(-18.0)}},  # incomplete -> ignored
             ]
         }
 

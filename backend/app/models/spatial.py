@@ -107,7 +107,7 @@ class SatelliteSnapshot(Base):
     )
     sensor: Mapped[str] = mapped_column(
         String(32), nullable=False
-    )  # "SENTINEL_2", "SENTINEL_1", "LANDSAT_HARMONIZED"
+    )  # "SENTINEL-2", "SENTINEL-1", "LANDSAT" (see integrations/gee/aggregator.py)
     observation_date: Mapped[date] = mapped_column(Date, nullable=False)
 
     # Optical & Thermal Metrics
@@ -175,4 +175,4 @@ class SiteAlert(Base):
         default=lambda: datetime.now(timezone.utc),
     )
 
-    site: Mapped["MonitoredSite"] = relationship(back_populates="alerts")
+    site: Mapped["MonitoredSite"] = relationship(back_populates="alerts")

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 """
 Pydantic v2 schemas for the GeoGround Gemini Executive & Assistant layer.
@@ -81,6 +81,9 @@ class SiteChatRequest(BaseModel):
     """
     User query submitted from the persistent sidebar assistant.
     """
+    # A whitespace-only message must be rejected (422) instead of reaching the LLM.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     message: str = Field(..., min_length=1, max_length=2000)
     active_year: int | None = Field(
         default=None,
@@ -102,4 +105,4 @@ class SiteChatResponse(BaseModel):
     site_id: str
     reply: str
     referenced_metrics: dict[str, float | str | None] = Field(default_factory=dict)
-    provider_used: str
+    provider_used: str

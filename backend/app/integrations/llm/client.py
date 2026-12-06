@@ -55,20 +55,33 @@ class GeminiClient:
         self.groq_api_key = groq_api_key
         self.groq_model = groq_model
 
-        self._groq_client = (
-            Groq(api_key=self.groq_api_key, timeout=min(self.timeout_seconds, 8.0))
-            if self.groq_api_key
-            else None
-        )
+        # A broken provider configuration must not take the whole gateway down:
+        # the other provider (or the deterministic fallback) still answers.
+        self._groq_client = None
+        if self.groq_api_key:
+            try:
+                self._groq_client = Groq(
+                    api_key=self.groq_api_key,
+                    timeout=min(self.timeout_seconds, 8.0),
+                    max_retries=1,
+                )
+            except Exception as exc:
+                logger.warning("Groq client could not be initialised: %s", exc)
 
-        self._client = (
-            genai.Client(
-                api_key=self.api_key,
-                http_options=types.HttpOptions(timeout=int(self.timeout_seconds * 1000)),
-            )
-            if self.api_key
-            else None
-        )
+        self._client = None
+        if self.api_key:
+            try:
+                self._client = genai.Client(
+                    api_key=self.api_key,
+                    http_options=types.HttpOptions(timeout=int(self.timeout_seconds * 1000)),
+                )
+            except Exception as exc:
+                logger.warning("Gemini client could not be initialised: %s", exc)
+
+    @staticmethod
+    def _clean_history(history: Sequence[ChatTurn] | None) -> list[ChatTurn]:
+        """Drop empty / whitespace-only turns, which both providers reject."""
+        return [turn for turn in (history or []) if (turn.content or "").strip()]
 
     def generate_executive_summary(
         self, telemetry: TelemetryContextPayload
@@ -142,10 +155,9 @@ class GeminiClient:
             return None
 
         messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
-        if history:
-            for turn in history:
-                role = "user" if turn.role == "user" else "assistant"
-                messages.append({"role": role, "content": turn.content})
+        for turn in self._clean_history(history):
+            role = "user" if turn.role == "user" else "assistant"
+            messages.append({"role": role, "content": turn.content})
         messages.append({"role": "user", "content": user_prompt})
 
         try:
@@ -155,7 +167,9 @@ class GeminiClient:
                 temperature=0.25,
                 max_tokens=500,
             )
-            content = completion.choices[0].message.content if completion.choices else None
+            choices = getattr(completion, "choices", None) or []
+            message = getattr(choices[0], "message", None) if choices else None
+            content = getattr(message, "content", None)
             return (content or "").strip() or None
         except Exception as exc:
             logger.warning("Groq API call failed on %s: %s", self.groq_model, exc)
@@ -172,15 +186,14 @@ class GeminiClient:
             return None, None
 
         contents: list[types.Content] = []
-        if history:
-            for turn in history:
-                gemini_role = "user" if turn.role == "user" else "model"
-                contents.append(
-                    types.Content(
-                        role=gemini_role,
-                        parts=[types.Part.from_text(text=turn.content)],
-                    )
+        for turn in self._clean_history(history):
+            gemini_role = "user" if turn.role == "user" else "model"
+            contents.append(
+                types.Content(
+                    role=gemini_role,
+                    parts=[types.Part.from_text(text=turn.content)],
                 )
+            )
 
         contents.append(
             types.Content(
@@ -202,7 +215,8 @@ class GeminiClient:
                         max_output_tokens=500,
                     ),
                 )
-                text = (response.text or "").strip()
+                # response.text can be None (safety block / empty candidates) or raise.
+                text = (getattr(response, "text", None) or "").strip()
                 if text:
                     return text, model_name
             except Exception as exc:
@@ -257,4 +271,4 @@ def get_llm_client() -> GeminiClient:
         timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
         groq_api_key=settings.GROQ_API_KEY,
         groq_model=settings.LLM_MODEL_GROQ,
-    )
+    )

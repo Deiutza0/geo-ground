@@ -1,3 +1,4 @@
+import math
 from typing import Any
 import ee
 
@@ -74,6 +75,8 @@ def get_landsat_historical_series(
     :param max_cloud_cover: the maximum cloud cover percentage (0-100)
     :return: the list of dictionaries sorted by year: [{"year": 2000, "ndvi": 0.68, "lst_celsius": 26.4}, ...]
     """
+    if not isinstance(start_year, int) or not isinstance(end_year, int):
+        raise ValueError("start_year and end_year must be integers.")
     if start_year < 2000 or end_year < start_year:
         raise ValueError("Interval de ani invalid: start_year trebuie să fie >= 2000 și <= end_year.")
 
@@ -91,7 +94,7 @@ def get_landsat_historical_series(
         l8 = (
             ee.ImageCollection("LANDSAT/LC08/C02/T1_L2")
             .filterBounds(roi)
-            .filterDate("2013-05-01", "2027-01-01")
+            .filterDate("2013-05-01", f"{end_year + 1}-01-01")
             .filter(ee.Filter.lt("CLOUD_COVER", max_cloud_cover))
             .map(_prep_landsat_8_9)
         )
@@ -99,7 +102,7 @@ def get_landsat_historical_series(
         l9 = (
             ee.ImageCollection("LANDSAT/LC09/C02/T1_L2")
             .filterBounds(roi)
-            .filterDate("2021-11-01", "2027-01-01")
+            .filterDate("2021-11-01", f"{end_year + 1}-01-01")
             .filter(ee.Filter.lt("CLOUD_COVER", max_cloud_cover))
             .map(_prep_landsat_8_9)
         )
@@ -111,7 +114,8 @@ def get_landsat_historical_series(
             year = ee.Number(year)
             # We use the summer months (June - August) for phenological comparison between years
             summer_start = ee.Date.fromYMD(year, 6, 1)
-            summer_end = ee.Date.fromYMD(year, 8, 31)
+            # filterDate's end is exclusive: use 1 September so 31 August is included.
+            summer_end = ee.Date.fromYMD(year, 9, 1)
 
             yearly_col = merged_collection.filterDate(summer_start, summer_end)
             count = yearly_col.size()
@@ -156,16 +160,22 @@ def get_landsat_historical_series(
         img_count = props.get("image_count", 0)
 
         # Ignoring the years without valid images (e.g., an year with fully clouded summers over the polygon)
-        if img_count == 0 or ndvi_val is None or lst_val is None or year_val is None:
+        if not img_count or ndvi_val is None or lst_val is None or year_val is None:
+            continue
+        try:
+            ndvi_float, lst_float = float(ndvi_val), float(lst_val)
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(ndvi_float) and math.isfinite(lst_float)) or not -1.0 <= ndvi_float <= 1.0:
             continue
 
         results.append(
             {
                 "year": int(year_val),
-                "ndvi": round(float(ndvi_val), 4),
-                "lst_celsius": round(float(lst_val), 2),
+                "ndvi": round(ndvi_float, 4),
+                "lst_celsius": round(lst_float, 2),
             }
         )
 
     results.sort(key=lambda item: item["year"])
-    return results
+    return results

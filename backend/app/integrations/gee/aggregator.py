@@ -28,6 +28,9 @@ def fetch_full_site_telemetry(
     :param include_historical: the historical data to include
     :return: a unified dictionary ready to be saved in PostgreSQL/PostGIS or sent to the alerting engine.
     """
+    if date.fromisoformat(recent_start_date) >= date.fromisoformat(recent_end_date):
+        raise ValueError("recent_start_date must be earlier than recent_end_date.")
+
     geometry_metrics = validate_romania_polygon(polygon_coords)
 
     optical_series = get_sentinel2_ndvi_series(
@@ -77,7 +80,7 @@ def bundle_to_snapshot_rows(bundle: dict[str, Any]) -> list[dict[str, Any]]:
     def add(row: dict[str, Any]) -> None:
         rows[(row["sensor"], row["observation_date"])] = row
 
-    for item in bundle.get("historical_landsat", []):
+    for item in bundle.get("historical_landsat") or []:
         add({
             "sensor": SENSOR_LANDSAT,
             "observation_date": date(int(item["year"]), 7, 15),
@@ -86,7 +89,7 @@ def bundle_to_snapshot_rows(bundle: dict[str, Any]) -> list[dict[str, Any]]:
             "raw_payload": item,
         })
 
-    for item in bundle.get("optical_sentinel2", []):
+    for item in bundle.get("optical_sentinel2") or []:
         add({
             "sensor": SENSOR_SENTINEL2,
             "observation_date": date.fromisoformat(item["date"]),
@@ -94,7 +97,7 @@ def bundle_to_snapshot_rows(bundle: dict[str, Any]) -> list[dict[str, Any]]:
             "raw_payload": item,
         })
 
-    for item in bundle.get("radar_sentinel1", []):
+    for item in bundle.get("radar_sentinel1") or []:
         add({
             "sensor": SENSOR_SENTINEL1,
             "observation_date": date.fromisoformat(item["date"]),

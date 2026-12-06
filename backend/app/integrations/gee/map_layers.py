@@ -1,5 +1,6 @@
 """Satellite map layers (NDVI, radar, surface heat) served as map tiles from Google Earth Engine."""
 
+from datetime import datetime, timezone
 import time
 
 import ee
@@ -154,6 +155,10 @@ def build_layer(layer: str, year: int) -> tuple[ee.Image, str]:
     :param year: the year from the timeline slider
     :return: the image with one band and the name of the satellite used
     """
+    if year > datetime.now(timezone.utc).year:
+        # Future years have no imagery: answer "not available" instead of a GEE failure (503).
+        raise LayerNotAvailableError(f"No {layer} images for {year}: the year is in the future.")
+
     if layer == LAYER_NDVI:
         if year >= FIRST_SENTINEL2_YEAR:
             return sentinel2_ndvi_image(year), "Sentinel-2"
@@ -178,11 +183,13 @@ def get_layer_tile_url(layer: str, year: int) -> tuple[str, str]:
     :param year: the year from the timeline slider
     :return: the tile URL template with {z}/{x}/{y} and the satellite name
     """
+    style = LAYER_STYLES.get(layer)
+    if style is None:
+        raise LayerNotAvailableError(f"Unknown map layer {layer!r}. Expected one of {sorted(LAYER_STYLES)}.")
+
     cached = tile_url_cache.get((layer, year))
     if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
         return cached[1], cached[2]
-
-    style = LAYER_STYLES[layer]
 
     try:
         image, sensor = build_layer(layer, year)
@@ -194,6 +201,9 @@ def get_layer_tile_url(layer: str, year: int) -> tuple[str, str]:
     except Exception as exc:
         raise GEEClientError(f"Error creating the {layer} map layer: {exc}") from exc
 
-    tile_url = map_id["tile_fetcher"].url_format
+    try:
+        tile_url = map_id["tile_fetcher"].url_format
+    except (KeyError, AttributeError, TypeError) as exc:
+        raise GEEClientError(f"Earth Engine returned no tile URL for the {layer} layer.") from exc
     tile_url_cache[(layer, year)] = (time.monotonic(), tile_url, sensor)
     return tile_url, sensor

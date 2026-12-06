@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import math
 from typing import Sequence
 import uuid
 
@@ -45,6 +46,11 @@ class AlertEvaluation:
     confirmed_by_radar: bool = False
     winter_uncertain: bool = False
 
+def _is_finite(value: float | None) -> bool:
+    """True for a real, finite number (not None, NaN or Inf)."""
+    return value is not None and math.isfinite(value)
+
+
 class AlertEngine:
     def __init__(self, thresholds: AlertThresholds | None = None) -> None:
         self.thresholds = thresholds or AlertThresholds()
@@ -60,7 +66,8 @@ class AlertEngine:
         :return: The arithmetic mean of the non-null values, or ``None`` when no
             non-null values are available.
         """
-        valid = [v for v in values if v is not None]
+        # NaN / Inf (e.g. a fully masked GEE reduction) would poison the whole mean.
+        valid = [float(v) for v in values if v is not None and math.isfinite(v)]
         if not valid:
             return None
         return sum(valid) / len(valid)
@@ -155,6 +162,7 @@ class AlertEngine:
             sar_vv_delta_db=sar_vv_delta_db,
             recent_observations=recent,
             is_amber=(severity == AlertSeverity.AMBER),
+            sar_vh_delta_db=sar_vh_delta_db,
         )
 
         if winter_uncertain:
@@ -199,15 +207,15 @@ class AlertEngine:
         :return: True if it shows the change, False if it does not, None if it has no usable values
         """
         ndvi_pct = None
-        if obs.ndvi_mean is not None and base_ndvi is not None and abs(base_ndvi) > 0.05:
+        if _is_finite(obs.ndvi_mean) and base_ndvi is not None and abs(base_ndvi) > 0.05:
             ndvi_pct = (obs.ndvi_mean - base_ndvi) / abs(base_ndvi) * 100.0
 
         vv_delta = None
-        if obs.sar_vv_db is not None and base_vv is not None:
+        if _is_finite(obs.sar_vv_db) and base_vv is not None:
             vv_delta = obs.sar_vv_db - base_vv
 
         vh_delta = None
-        if obs.sar_vh_db is not None and base_vh is not None:
+        if _is_finite(obs.sar_vh_db) and base_vh is not None:
             vh_delta = obs.sar_vh_db - base_vh
 
         if ndvi_pct is None and vv_delta is None and vh_delta is None:
@@ -251,6 +259,7 @@ class AlertEngine:
             sar_vv_delta_db: float | None,
             recent_observations: Sequence[TelemetryObservation],
             is_amber: bool,
+            sar_vh_delta_db: float | None = None,
     ) -> float:
         """
         Calculate a normalized confidence score for the current telemetry assessment.
@@ -263,8 +272,15 @@ class AlertEngine:
             baseline, or ``None`` when NDVI data is unavailable.
         :param sar_vv_delta_db: Change in SAR VV backscatter in decibels relative to the
             reference baseline, or ``None`` when SAR data is unavailable.
-        :param recent_observations:"""
-        avg_quality = self._compute_mean([o.valid_pixel_ratio for o in recent_observations]) or 1.0
+        :param recent_observations: Recent observations whose valid pixel ratio weights the score.
+        :param is_amber: Whether the assessment raised an AMBER alert.
+        :param sar_vh_delta_db: Change in SAR VH backscatter (dB), or ``None``.
+        :return: Confidence score in [0, 1].
+        """
+        avg_quality = self._compute_mean([o.valid_pixel_ratio for o in recent_observations])
+        # A real 0.0 ratio (fully clouded) must lower confidence, not be read as "unknown" (1.0).
+        if avg_quality is None:
+            avg_quality = 1.0
         quality_factor = max(0.4, min(1.0, avg_quality))
 
         if not is_amber:
@@ -280,6 +296,9 @@ class AlertEngine:
         sar_strength = 0.0
         if sar_vv_delta_db is not None and sar_vv_delta_db > 0:
             sar_strength = min(1.0, sar_vv_delta_db / 5.0)
+        # A VH-only spike also raises STRUCTURAL_EXPANSION, so it must count towards confidence too.
+        if sar_vh_delta_db is not None and sar_vh_delta_db > 0:
+            sar_strength = max(sar_strength, min(1.0, sar_vh_delta_db / 4.0))
 
         combined_strength = max(ndvi_strength, sar_strength)
         if ndvi_strength > 0.5 and sar_strength > 0.5:
@@ -310,6 +329,9 @@ class AlertEngine:
         :return: Site alert containing severity, signal type, change metrics, and
             confidence score for the evaluated site.
         """
+        if not 0.0 < split_ratio < 1.0:
+            raise ValueError("split_ratio must be strictly between 0 and 1.")
+
         ordered = sorted(snapshots, key=lambda s: s.observation_date)
         if len(ordered) < 2:
             raise ValueError("At least 2 chronological snapshots are required to evaluate a site.")
@@ -353,4 +375,4 @@ def evaluate_site_anomalies(
         site_id=site_id,
         snapshots=snapshots,
         split_ratio=split_ratio,
-)
+)

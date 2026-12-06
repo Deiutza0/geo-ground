@@ -94,16 +94,26 @@ def get_site_timeline(
     """
     Return chronological multi-sensor snapshots for the interactive Timeline Slider.
     """
+    if end_year is not None and end_year < start_year:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="end_year must be greater than or equal to start_year.",
+        )
     try:
         return service.get_site_timeline(
             site_id=site_id,
             start_year=start_year,
             end_year=end_year,
-            sensor=sensor,
+            sensor=sensor.strip().upper() if sensor and sensor.strip() else None,
         )
     except SiteNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
@@ -159,4 +169,4 @@ def export_site_csv(
         iter([csv_content]),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    )

@@ -1,8 +1,10 @@
 from datetime import date
+import math
 from typing import Sequence, Any
 import uuid
 
-from sqlalchemy import select, ScalarResult
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 
@@ -13,6 +15,32 @@ from app.models.spatial import (
     SiteAlert,
     SiteCategory
 )
+
+SNAPSHOT_FLOAT_FIELDS = (
+    "ndvi_mean",
+    "ndvi_std",
+    "lst_celsius",
+    "sar_vv_db",
+    "sar_vh_db",
+    "valid_pixel_ratio",
+)
+
+
+def _finite_or_none(value: Any) -> float | None:
+    """NaN / +-Inf cannot be stored meaningfully (and break JSON responses): store NULL instead."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _escape_like(value: str) -> str:
+    """Escape LIKE/ILIKE wildcards so user input is matched literally."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
 
 class SiteRepository:
     """
@@ -39,21 +67,30 @@ class SiteRepository:
         :param metadata_json: optional metadata associated with the site (e.g. estimated Euro/sqm, zoning notes)
         :return: the newly created MonitoredSite object
         """
-        wtk_boundary = geojson_polygon_to_wkt_element(geojson_boundary, srid=4326)
+        wkt_boundary = geojson_polygon_to_wkt_element(geojson_boundary, srid=4326)
         site = MonitoredSite(
             name=name,
             city=city,
             category=category,
             area_hectares=area_hectares,
-            boundary=wtk_boundary,
-            metadata_json=metadata_json,
+            boundary=wkt_boundary,
+            # The column is NOT NULL: an explicit None would bypass the Python-side default.
+            metadata_json=metadata_json or {},
         )
         self.db.add(site)
-        self.db.commit()
+        self._commit()
         self.db.refresh(site)
         return site
 
-    def get_site_by_id(self, site_id: uuid.UUID) -> ScalarResult[Any]:
+    def _commit(self) -> None:
+        """Commit the current transaction, rolling back on failure so the session stays usable."""
+        try:
+            self.db.commit()
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise
+
+    def get_site_by_id(self, site_id: uuid.UUID) -> MonitoredSite | None:
         """
         Retrieve a single monitored site by its UUID, including its associated snapshots and alerts.
         Eagerly loads the snapshots and alerts to avoid additional database queries.
@@ -68,7 +105,7 @@ class SiteRepository:
             )
             .where(MonitoredSite.id == site_id)
         )
-        return self.db.scalars(stmt)
+        return self.db.scalars(stmt).first()
 
     def list_sites(self, city: str | None = None) -> Sequence[MonitoredSite]:
         """
@@ -82,7 +119,7 @@ class SiteRepository:
             .options(selectinload(MonitoredSite.alerts))
         )
         if city:
-            stmt = stmt.where(MonitoredSite.city.ilike(city))
+            stmt = stmt.where(MonitoredSite.city.ilike(_escape_like(city.strip()), escape="\\"))
         stmt = stmt.order_by(MonitoredSite.created_at.desc())
         return self.db.scalars(stmt).all()
 
@@ -99,22 +136,22 @@ class SiteRepository:
         if not snapshot_data:
             return 0
 
-        rows = [
-            {
+        # PostgreSQL rejects an INSERT ... ON CONFLICT DO UPDATE that touches the same row twice
+        # ("command cannot affect row a second time"), so duplicates inside the batch are
+        # collapsed first (last one wins).
+        deduped: dict[tuple[str, date], dict[str, Any]] = {}
+        for item in snapshot_data:
+            row = {
                 "id": uuid.uuid4(),
                 "site_id": site_id,
                 "sensor": item["sensor"],
                 "observation_date": item["observation_date"],
-                "ndvi_mean": item.get("ndvi_mean"),
-                "ndvi_std": item.get("ndvi_std"),
-                "lst_celsius": item.get("lst_celsius"),
-                "sar_vv_db": item.get("sar_vv_db"),
-                "sar_vh_db": item.get("sar_vh_db"),
-                "valid_pixel_ratio": item.get("valid_pixel_ratio"),
-                "raw_payload": item.get("raw_payload", {}),
+                "raw_payload": item.get("raw_payload") or {},
             }
-            for item in snapshot_data
-        ]
+            for field in SNAPSHOT_FLOAT_FIELDS:
+                row[field] = _finite_or_none(item.get(field))
+            deduped[(row["sensor"], row["observation_date"])] = row
+        rows = list(deduped.values())
 
         stmt = pg_insert(SatelliteSnapshot).values(rows)
         stmt = stmt.on_conflict_do_update(
@@ -130,19 +167,23 @@ class SiteRepository:
             },
         )
 
-        self.db.execute(stmt)
-        self.db.commit()
+        try:
+            self.db.execute(stmt)
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise
+        self._commit()
         return len(rows)
 
     def get_snapshots_for_site(self, site_id: uuid.UUID,
                                start_date: date | None = None, end_date: date | None = None,
                                sensor: str | None = None,) -> Sequence[SatelliteSnapshot]:
         """
-        Fetch time-series satellite snapshots for a specific site within a specified site.
+        Fetch time-series satellite snapshots for a specific site within an optional date range.
         Results are ordered chronologically by observation date (ascending).
         :param site_id: the UUID of the monitored site
         :param start_date: optional inclusive start date for filtering
-        :param end_date: optional exclusive end date for filtering
+        :param end_date: optional inclusive end date for filtering
         :param sensor: optional sensor identifier filter (e.g., 'Sentinel-2')
         :return: a sequence of SatelliteSnapshot records matching the query filters
         """
@@ -163,7 +204,7 @@ class SiteRepository:
         :return: the persisted and refreshed SiteAlert instance.
         """
         self.db.add(alert)
-        self.db.commit()
+        self._commit()
         self.db.refresh(alert)
         return alert
 
@@ -180,4 +221,4 @@ class SiteRepository:
             .limit(1)
         )
 
-        return self.db.scalar(stmt)
+        return self.db.scalar(stmt)

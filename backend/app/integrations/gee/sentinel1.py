@@ -1,8 +1,24 @@
 from datetime import datetime, timezone
+import math
 from typing import Any
 import ee
 
 from app.integrations.gee.client import GEEClientError
+
+VALID_ORBIT_PASSES = ("ASCENDING", "DESCENDING")
+# 10^(dB/10) == exp(dB * ln(10) / 10); exp() keeps the VV/VH band names.
+_DB_TO_LINEAR = math.log(10) / 10.0
+
+
+def _linear_to_db(value: Any) -> float | None:
+    """Convert a mean linear backscatter (power) back to dB; None for missing / non-positive values."""
+    try:
+        linear = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(linear) or linear <= 0.0:
+        return None
+    return 10.0 * math.log10(linear)
 
 
 def get_sentinel1_sar_series(
@@ -21,8 +37,12 @@ def get_sentinel1_sar_series(
     :param start_date: the start date 'YYYY-MM-DD'
     :param end_date: the end date 'YYYY-MM-DD'
     :param orbit_pass: the orbit pass ('ASCENDING' or 'DESCENDING')
-    :return: the list of dictionaries sorted by date: [{"date": "2025-05-12", "sar_vv": 0.64, "sar_vh": 0.78}, ...]
+    :return: the list of dictionaries sorted by date: [{"date": "2025-05-12", "sar_vv": -11.2, "sar_vh": -17.8}, ...]
     """
+    orbit_pass = (orbit_pass or "").upper()
+    if orbit_pass not in VALID_ORBIT_PASSES:
+        raise ValueError(f"orbit_pass must be one of {VALID_ORBIT_PASSES}, got {orbit_pass!r}.")
+
     try:
         roi = ee.Geometry.Polygon(polygon_coords)
 
@@ -38,7 +58,10 @@ def get_sentinel1_sar_series(
         )
 
         def extract_mean_sar(image: ee.Image) -> ee.Feature:
-            stats = image.reduceRegion(
+            # S1_GRD values are in dB (logarithmic): averaging dB directly biases the mean low,
+            # so the spatial mean is computed in linear power and converted back to dB afterwards.
+            linear = image.multiply(_DB_TO_LINEAR).exp()
+            stats = linear.reduceRegion(
                 reducer=ee.Reducer.mean(),
                 geometry=roi,
                 scale=10, # 10 metres/pixel resolution
@@ -64,17 +87,25 @@ def get_sentinel1_sar_series(
         vh_val = props.get("vh")
         ts_ms = props.get("timestamp")
 
-        if vv_val is None or vh_val is None or ts_ms is None:
+        if ts_ms is None:
+            continue
+        vv_db = _linear_to_db(vv_val)
+        vh_db = _linear_to_db(vh_val)
+        if vv_db is None or vh_db is None:
             continue
 
         date_str = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
         results.append(
             {
                 "date": date_str,
-                "sar_vv": round(float(vv_val), 2),
-                "sar_vh": round(float(vh_val), 2),
+                "sar_vv": round(vv_db, 2),
+                "sar_vh": round(vh_db, 2),
             }
         )
 
     results.sort(key=lambda item: item["date"])
-    return results
+    # Adjacent GRD slices of the same pass can both cover the polygon: keep one value per day.
+    deduped: dict[str, dict[str, Any]] = {}
+    for item in results:
+        deduped[item["date"]] = item
+    return list(deduped.values())

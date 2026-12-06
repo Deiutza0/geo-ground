@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import math
 from typing import Any
 import ee
 
@@ -7,9 +8,9 @@ from app.integrations.gee.client import GEEClientError
 
 def _mask_s2_clouds(image: ee.Image) -> ee.Image:
     """
-    Clears out the cloud shadows and the snow from the image using the SCL band (Scene Classification Layer)
+    Clears out clouds, cloud shadows, cirrus and snow from the image using the SCL band (Scene Classification Layer)
     from the Sentinel-2 Surface Reflectance (COPERNICUS/S2_SR_HARMONIZED) collection.
-    Kept classes: 4 (Vegetation), 5 (Snow/Ice), 6 (Clouds), 7 (Other).
+    Kept classes: 4 (Vegetation), 5 (Not vegetated / bare soil), 6 (Water), 7 (Unclassified).
     :param image: the image to mask
     :return: the masked image
     """
@@ -22,7 +23,10 @@ def _mask_s2_clouds(image: ee.Image) -> ee.Image:
     )
 
     # Bringing the reflectance in the [0, 1] range
-    return image.updateMask(clear_mask).divide(10000).copyProperties(image, ["system:time_start"])
+    # copyProperties returns an ee.Element: cast back to ee.Image so image methods stay available.
+    return ee.Image(
+        image.updateMask(clear_mask).divide(10000).copyProperties(image, ["system:time_start"])
+    )
 
 
 def _add_ndvi_band(image: ee.Image) -> ee.Image:
@@ -89,14 +93,32 @@ def get_sentinel2_ndvi_series(
 
         if ndvi_val is None or ts_ms is None:
             continue
+        try:
+            ndvi_float = float(ndvi_val)
+        except (TypeError, ValueError):
+            continue
+        # NDVI is mathematically bounded to [-1, 1]; anything else is a GEE artefact.
+        if not math.isfinite(ndvi_float) or not -1.0 <= ndvi_float <= 1.0:
+            continue
 
         date_str = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
         results.append(
             {
                 "date": date_str,
-                "ndvi": round(float(ndvi_val), 4),
+                "ndvi": round(ndvi_float, 4),
             }
         )
 
-    results.sort(key=lambda item: item["date"])
-    return results
+    # Several tiles of the same day can intersect the polygon: keep one value per day (their mean).
+    return _merge_same_day(results)
+
+
+def _merge_same_day(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Average the NDVI of images acquired on the same day, sorted by date."""
+    by_day: dict[str, list[float]] = {}
+    for item in results:
+        by_day.setdefault(item["date"], []).append(item["ndvi"])
+    return [
+        {"date": day, "ndvi": round(sum(values) / len(values), 4)}
+        for day, values in sorted(by_day.items())
+    ]

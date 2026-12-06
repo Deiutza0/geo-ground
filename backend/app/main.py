@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.db.session import add_missing_columns
+from app.db.session import init_db
 from app.integrations.gee.client import init_gee, check_gee_connection, GEEClientError
 from app.api.v1.router import api_router
 
@@ -19,9 +19,11 @@ async def lifespan(app: FastAPI):
     except GEEClientError as e:
         logger.error(f"Error: {e}")
     try:
-        add_missing_columns()
+        # Creates the PostGIS extension and any missing table, then adds missing columns.
+        # Before, only the columns were patched, so a fresh database had no tables at all.
+        init_db()
     except Exception as e:
-        logger.error(f"Could not update the database columns: {e}")
+        logger.error(f"Could not initialise the database schema: {e}")
     yield
 
 app = FastAPI(
@@ -33,12 +35,18 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origin_regex=(
+        r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+        if settings.ENVIRONMENT == "development"
+        else None
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(api_router)
+
 
 @app.get("/health", tags=["System"])
 def health_check():
@@ -49,6 +57,7 @@ def health_check():
         "environment": settings.ENVIRONMENT,
         "gee": gee_status,
     }
+
 
 if __name__ == "__main__":
     import uvicorn

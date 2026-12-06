@@ -63,7 +63,7 @@ class TestIntelligenceService(unittest.TestCase):
         """
         Test that the service returns a valid response when all dependencies are met.
         """
-        self.mock_repo.get_site_by_id.return_value.first.return_value = self.fake_site
+        self.mock_repo.get_site_by_id.return_value = self.fake_site
         self.mock_repo.get_latest_alert.return_value = self.fake_alert
         self.mock_repo.get_snapshots_for_site.return_value = self.fake_snapshots
         self.mock_llm.generate_executive_summary.return_value = LLMGenerationResult(
@@ -83,7 +83,7 @@ class TestIntelligenceService(unittest.TestCase):
         """
         Test that the service passes the active year and metrics to the LLM.
         """
-        self.mock_repo.get_site_by_id.return_value.first.return_value = self.fake_site
+        self.mock_repo.get_site_by_id.return_value = self.fake_site
         self.mock_repo.get_latest_alert.return_value = self.fake_alert
         self.mock_repo.get_snapshots_for_site.return_value = self.fake_snapshots
         self.mock_llm.generate_chat_reply.return_value = LLMGenerationResult(
@@ -106,7 +106,7 @@ class TestIntelligenceService(unittest.TestCase):
         """
         Test that the service raises a SiteNotFoundError when the site is not found.
         """
-        self.mock_repo.get_site_by_id.return_value.first.return_value = None
+        self.mock_repo.get_site_by_id.return_value = None
 
         with self.assertRaises(SiteNotFoundError):
             self.service.get_site_executive_summary("99999999-9999-9999-9999-999999999999")
@@ -124,7 +124,7 @@ class TestIntelligenceService(unittest.TestCase):
         """
         The repository returns a query result; the service must read the site out of it.
         """
-        self.mock_repo.get_site_by_id.return_value.first.return_value = self.fake_site
+        self.mock_repo.get_site_by_id.return_value = self.fake_site
         self.mock_repo.get_latest_alert.return_value = None
         self.mock_repo.get_snapshots_for_site.return_value = []
 
@@ -145,7 +145,7 @@ class TestIntelligenceService(unittest.TestCase):
             ndvi_delta_pct=-42.5,
             sar_vv_delta_db=0.0,
         )
-        self.mock_repo.get_site_by_id.return_value.first.return_value = self.fake_site
+        self.mock_repo.get_site_by_id.return_value = self.fake_site
         self.mock_repo.get_latest_alert.return_value = db_alert
         self.mock_repo.get_snapshots_for_site.return_value = []
 
@@ -159,7 +159,7 @@ class TestIntelligenceService(unittest.TestCase):
         """
         Snapshot columns are sar_vv_db and lst_celsius; the year notes must show their values.
         """
-        self.mock_repo.get_site_by_id.return_value.first.return_value = self.fake_site
+        self.mock_repo.get_site_by_id.return_value = self.fake_site
         self.mock_repo.get_latest_alert.return_value = None
         self.mock_repo.get_snapshots_for_site.return_value = self.fake_snapshots
 
