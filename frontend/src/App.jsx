@@ -54,8 +54,8 @@ function DashboardPage() {
         onSignIn={onSignIn}
       />
       <HeroSection missionHref="/#mission" />
-      <main id="platform" className="platform-workspace grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
-        <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-surface-card p-4 lg:col-span-8">
+      <main id="platform" className="platform-workspace gg-workspace">
+        <section className="gg-stack">
           <SiteFilterPanel
             filters={filters}
             onChange={setFilters}
@@ -84,18 +84,13 @@ function DashboardPage() {
               onSelectSite={setSelectedSiteId}
               recenterSignal={recenterSignal}
               onRecenter={() => setRecenterSignal((previous) => previous + 1)}
-              onSiteCreated={addSite}
               activeYear={activeYear}
             />
           )}
         </section>
-        <aside className="flex flex-col gap-4 lg:col-span-4">
+        <aside className="gg-stack">
           <SiteDetailsCard site={selectedSite} loading={loadingSites} />
-          <div className="relative min-h-[520px] flex-1">
-            <div className="absolute inset-0 flex overflow-hidden rounded-xl border border-border-subtle">
-              <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
-            </div>
-          </div>
+          <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
         </aside>
       </main>
     </div>

@@ -19,7 +19,7 @@ export default function HeroSection({ missionHref, primaryLabel, primaryTargetId
       <AmbientHeroBackDrop />
 
       <div className="hero__content">
-        <p className="hero__eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="hero__eyebrow">{eyebrow}</p> : null}
         <h1 id="hero-title" className="hero__title">
           {title}
         </h1>

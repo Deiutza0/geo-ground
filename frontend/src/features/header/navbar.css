@@ -80,55 +80,22 @@ main[id] {
   background: var(--accent-primary);
 }
 
+/* Quiet "Demo" tag next to the logo: hairline divider + small letter-spaced text. */
 .data-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 0.6875rem;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.625rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  line-height: 1.4;
+  letter-spacing: 0.16em;
+  line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: default;
-}
-
-.data-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.data-badge--live {
-  color: var(--status-green);
-  background: var(--status-green-surface);
-  border-color: color-mix(in srgb, var(--status-green) 35%, transparent);
-}
-
-.data-badge--demo {
-  color: var(--status-amber);
-  background: var(--status-amber-surface);
-  border-color: color-mix(in srgb, var(--status-amber) 35%, transparent);
-}
-
-.data-badge--loading {
-  color: var(--text-muted);
-  border-color: var(--border-subtle);
-}
-
-.data-badge--loading::before {
-  animation: data-badge-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes data-badge-pulse {
-  50% {
-    opacity: 0.25;
-  }
 }
 
 /* --- Center: links + view switcher ---------------------------------------- */

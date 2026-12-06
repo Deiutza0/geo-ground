@@ -8,15 +8,15 @@ const VIEW_OPTIONS = [
   { value: 'enterprise', label: HEADER_CONTENT.viewSwitcher.enterpriseLabel },
 ];
 
+// Shown only while the built-in demo dataset is displayed. With live data (or while
+// connecting) nothing is rendered, so the production interface stays clean.
 function DataBadge({ dataSource, isLoading, hasData }) {
-  const state = isLoading ? 'loading' : dataSource === 'api' && hasData ? 'live' : 'demo';
-  const label = HEADER_CONTENT.dataSourceBadge[state];
-  const tooltip = state === 'loading'
-    ? HEADER_CONTENT.dataSourceBadge.loadingTooltip
-    : state === 'live'
-      ? 'Monitored site data loaded from the backend API. Satellite observation timing depends on the available dataset.'
-      : HEADER_CONTENT.dataSourceBadge.demoTooltip;
-  return <span className={`data-badge data-badge--${state}`} title={tooltip} role="status" aria-live="polite"><span className="data-badge__label">{label}</span></span>;
+  if (isLoading || (dataSource === 'api' && hasData)) return null;
+  return (
+    <span className="data-badge" title={HEADER_CONTENT.dataSourceBadge.demoTooltip} role="status">
+      {HEADER_CONTENT.dataSourceBadge.demo}
+    </span>
+  );
 }
 
 export default function TopNavbar({
