@@ -198,13 +198,19 @@ def build_calibrated_archive(profile: str) -> tuple[list[dict[str, Any]], dict[s
             "confidence_score": 0.93,
             "ndvi_delta_pct": -67.19,
             "sar_vv_delta_db": 3.6,
+            "change_duration_days": 150,
+            "confirmed_by_radar": True,
+            "winter_uncertain": False,
         },
         "LAND_CLEARING": {
             "signal_type": "LAND_CLEARING",
-            "severity": AlertSeverity.AMBER,
+            "severity": AlertSeverity.GREEN,
             "confidence_score": 0.89,
             "ndvi_delta_pct": -64.62,
             "sar_vv_delta_db": 0.4,
+            "change_duration_days": 120,
+            "confirmed_by_radar": False,
+            "winter_uncertain": False,
         },
         "STRUCTURAL_EXPANSION": {
             "signal_type": "STRUCTURAL_EXPANSION",
@@ -212,6 +218,9 @@ def build_calibrated_archive(profile: str) -> tuple[list[dict[str, Any]], dict[s
             "confidence_score": 0.91,
             "ndvi_delta_pct": -14.71,
             "sar_vv_delta_db": 3.3,
+            "change_duration_days": 180,
+            "confirmed_by_radar": True,
+            "winter_uncertain": False,
         },
         "BASELINE_STABLE": {
             "signal_type": "BASELINE_STABLE",
@@ -219,6 +228,9 @@ def build_calibrated_archive(profile: str) -> tuple[list[dict[str, Any]], dict[s
             "confidence_score": 0.95,
             "ndvi_delta_pct": -3.57,
             "sar_vv_delta_db": 0.1,
+            "change_duration_days": 0,
+            "confirmed_by_radar": False,
+            "winter_uncertain": False,
         },
     }
 
@@ -252,6 +264,9 @@ def _demo_alert(site_id: Any, alert_data: dict[str, Any]) -> SiteAlert:
         ndvi_delta_pct=alert_data["ndvi_delta_pct"],
         sar_vv_delta_db=alert_data["sar_vv_delta_db"],
         confidence_score=alert_data["confidence_score"],
+        change_duration_days=alert_data["change_duration_days"],
+        confirmed_by_radar=alert_data["confirmed_by_radar"],
+        winter_uncertain=alert_data["winter_uncertain"],
     )
 
 

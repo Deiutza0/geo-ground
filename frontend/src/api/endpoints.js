@@ -5,14 +5,19 @@ const SIGNAL_TITLES = {
   CONVERSION_ACTIVE: "Active Land Conversion & Structural Buildup",
   STRUCTURAL_EXPANSION: "Structural Expansion Detected (SAR Backscatter Surge)",
   LAND_CLEARING: "Early Ground Clearing & Vegetation Drop",
+  CHANGE_PENDING: "Change Under Observation (Under 3 Months)",
   BASELINE_STABLE: "Baseline Conditions Stable",
 };
+
+const RADAR_CONFIRMATION_DB = 2.5;
 
 function mapBackendSiteToFrontend(site) {
   const ring = site?.geometry?.coordinates?.[0] || [];
   const severity = (site?.latest_alert?.severity || "GREEN").toLowerCase();
   const signalType = site?.latest_alert?.signal_type || "BASELINE_STABLE";
-  const sarDelta = site?.latest_alert?.sar_vv_delta_db;
+  const latestAlert = site?.latest_alert || {};
+  const sarDelta = latestAlert.sar_vv_delta_db;
+  const durationDays = latestAlert.change_duration_days;
 
   const alerts =
     site?.latest_alert && signalType !== "BASELINE_STABLE"
@@ -20,9 +25,12 @@ function mapBackendSiteToFrontend(site) {
           {
             id: `${site.id}-alert`,
             title: SIGNAL_TITLES[signalType] || signalType,
-            confirmed_by_radar: sarDelta !== null && sarDelta !== undefined && sarDelta > 1.5,
-            duration_months: 4,
-            winter_uncertain: false,
+            confirmed_by_radar:
+              latestAlert.confirmed_by_radar ??
+              (sarDelta !== null && sarDelta !== undefined && sarDelta >= RADAR_CONFIRMATION_DB),
+            duration_months:
+              durationDays === null || durationDays === undefined ? null : Math.round(durationDays / 30),
+            winter_uncertain: Boolean(latestAlert.winter_uncertain),
             detected_at: site.latest_alert.evaluated_at
               ? site.latest_alert.evaluated_at.slice(0, 10)
               : new Date().toISOString().slice(0, 10),

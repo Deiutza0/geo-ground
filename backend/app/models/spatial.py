@@ -5,12 +5,14 @@ from typing import Any
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
+    Boolean,
     Date,
     DateTime,
     Enum,
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -160,6 +162,9 @@ class SiteAlert(Base):
     ndvi_delta_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sar_vv_delta_db: Mapped[float | None] = mapped_column(Float, nullable=True)
     confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    change_duration_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    confirmed_by_radar: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    winter_uncertain: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     # LLM-generated executive summary (populated by app/integrations/llm/)
     executive_summary: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -49,6 +49,9 @@ class AlertSummarySchema(BaseModel):
     lst_delta_c: float | None = None
     observation_window: str | None = None
     evaluated_at: datetime | None = None
+    change_duration_days: int | None = None
+    confirmed_by_radar: bool | None = None
+    winter_uncertain: bool | None = None
 
 
 class SiteListItemResponse(BaseModel):

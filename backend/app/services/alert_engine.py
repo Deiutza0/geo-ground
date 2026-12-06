@@ -14,6 +14,9 @@ class AlertThresholds:
     sar_vv_spike_db_threshold: float = 2.5  # +2.5 dB radar spike (hard surfaces/buildings)
     sar_vh_spike_db_threshold: float = 2.0  # +2.0 dB radar spike (structures/machinery)
     min_valid_pixel_ratio: float = 0.50 # minimum 50% clear sky (cloud-free)
+    min_change_days: int = 90
+    winter_months: tuple[int, ...] = (12, 1, 2)
+    winter_confidence_factor: float = 0.8
 
 @dataclass(frozen=True)
 class TelemetryObservation:
@@ -38,6 +41,9 @@ class AlertEvaluation:
     sar_vh_delta_db: float | None
     confidence_score: float
     rationale: str
+    change_duration_days: int = 0
+    confirmed_by_radar: bool = False
+    winter_uncertain: bool = False
 
 class AlertEngine:
     def __init__(self, thresholds: AlertThresholds | None = None) -> None:
@@ -99,45 +105,50 @@ class AlertEngine:
         if base_vh is not None and current_vh is not None:
             sar_vh_delta_db = round(current_vh - base_vh, 2)
 
-        # anomaly triggers
-        has_ndvi_drop = (
-                ndvi_delta_pct is not None
-                and ndvi_delta_pct <= self.thresholds.ndvi_drop_pct_threshold
-        )
-        has_sar_spike = (
-                                sar_vv_delta_db is not None
-                                and sar_vv_delta_db >= self.thresholds.sar_vv_spike_db_threshold
-                        ) or (
-                                sar_vh_delta_db is not None
-                                and sar_vh_delta_db >= self.thresholds.sar_vh_spike_db_threshold
-                        )
+        has_ndvi_drop = self._is_ndvi_drop(ndvi_delta_pct)
+        has_sar_spike = self._is_sar_spike(sar_vv_delta_db, sar_vh_delta_db)
 
-        # classify signal & severity
-        if has_ndvi_drop and has_sar_spike:
+        change_days = self._change_duration_days(recent, base_ndvi, base_vv, base_vh)
+        lasted_long_enough = change_days >= self.thresholds.min_change_days
+        confirmed_by_radar = has_sar_spike
+        winter_uncertain = any(
+            o.observation_date.month in self.thresholds.winter_months for o in recent
+        )
+
+        if not has_ndvi_drop and not has_sar_spike:
+            severity = AlertSeverity.GREEN
+            signal_type = "BASELINE_STABLE"
+            rationale = "Optical vegetation index and SAR structural backscatter remain within normal baseline parameters."
+        elif not lasted_long_enough:
+            severity = AlertSeverity.GREEN
+            signal_type = "CHANGE_PENDING"
+            rationale = (
+                f"A change has been visible for {change_days} days. An alert is raised only after "
+                f"it lasts {self.thresholds.min_change_days} days."
+            )
+        elif not confirmed_by_radar:
+            severity = AlertSeverity.GREEN
+            signal_type = "LAND_CLEARING"
+            rationale = (
+                f"Sharp optical NDVI decline ({ndvi_delta_pct:+.1f}%) for {change_days} days, "
+                f"but radar does not confirm it yet, so no alert is raised."
+            )
+        elif has_ndvi_drop:
             severity = AlertSeverity.AMBER
             signal_type = "CONVERSION_ACTIVE"
             rationale = (
                 f"Rapid vegetation clearing (NDVI {ndvi_delta_pct:+.1f}%) coupled with "
-                f"structural radar backscatter surge (SAR VV {sar_vv_delta_db or 0.0:+.2f} dB)."
+                f"structural radar backscatter surge (SAR VV {sar_vv_delta_db or 0.0:+.2f} dB), "
+                f"lasting {change_days} days."
             )
-        elif has_sar_spike:
+        else:
             severity = AlertSeverity.AMBER
             signal_type = "STRUCTURAL_EXPANSION"
             rationale = (
                 f"Significant SAR double-bounce increase (VV {sar_vv_delta_db or 0.0:+.2f} dB, "
-                f"VH {sar_vh_delta_db or 0.0:+.2f} dB) indicating vertical construction or heavy machinery."
+                f"VH {sar_vh_delta_db or 0.0:+.2f} dB) lasting {change_days} days, "
+                f"indicating vertical construction or heavy machinery."
             )
-        elif has_ndvi_drop:
-            severity = AlertSeverity.AMBER
-            signal_type = "LAND_CLEARING"
-            rationale = (
-                f"Sharp optical NDVI decline ({ndvi_delta_pct:+.1f}%) exceeding threshold "
-                f"({self.thresholds.ndvi_drop_pct_threshold:.1f}%), indicating earthworks or vegetation removal."
-            )
-        else:
-            severity = AlertSeverity.GREEN
-            signal_type = "BASELINE_STABLE"
-            rationale = "Optical vegetation index and SAR structural backscatter remain within normal baseline parameters."
 
         confidence = self._calculate_confidence(
             ndvi_delta_pct=ndvi_delta_pct,
@@ -145,6 +156,13 @@ class AlertEngine:
             recent_observations=recent,
             is_amber=(severity == AlertSeverity.AMBER),
         )
+
+        if winter_uncertain:
+            confidence = round(confidence * self.thresholds.winter_confidence_factor, 2)
+            rationale += (
+                " Uncertain: winter observations (December to February), when snow and bare "
+                "fields can look like land clearing."
+            )
 
         return AlertEvaluation(
             severity=severity,
@@ -154,7 +172,78 @@ class AlertEngine:
             sar_vh_delta_db=sar_vh_delta_db,
             confidence_score=confidence,
             rationale=rationale,
+            change_duration_days=change_days,
+            confirmed_by_radar=confirmed_by_radar,
+            winter_uncertain=winter_uncertain,
         )
+
+    def _is_ndvi_drop(self, ndvi_delta_pct: float | None) -> bool:
+        """True when vegetation dropped at least as much as the NDVI threshold."""
+        return ndvi_delta_pct is not None and ndvi_delta_pct <= self.thresholds.ndvi_drop_pct_threshold
+
+    def _is_sar_spike(self, vv_delta_db: float | None, vh_delta_db: float | None) -> bool:
+        """True when radar VV or VH rose at least as much as its threshold."""
+        vv_spike = vv_delta_db is not None and vv_delta_db >= self.thresholds.sar_vv_spike_db_threshold
+        vh_spike = vh_delta_db is not None and vh_delta_db >= self.thresholds.sar_vh_spike_db_threshold
+        return vv_spike or vh_spike
+
+    def _observation_changed(
+            self,
+            obs: TelemetryObservation,
+            base_ndvi: float | None,
+            base_vv: float | None,
+            base_vh: float | None,
+    ) -> bool | None:
+        """
+        Checks one observation against the baseline averages.
+        :return: True if it shows the change, False if it does not, None if it has no usable values
+        """
+        ndvi_pct = None
+        if obs.ndvi_mean is not None and base_ndvi is not None and abs(base_ndvi) > 0.05:
+            ndvi_pct = (obs.ndvi_mean - base_ndvi) / abs(base_ndvi) * 100.0
+
+        vv_delta = None
+        if obs.sar_vv_db is not None and base_vv is not None:
+            vv_delta = obs.sar_vv_db - base_vv
+
+        vh_delta = None
+        if obs.sar_vh_db is not None and base_vh is not None:
+            vh_delta = obs.sar_vh_db - base_vh
+
+        if ndvi_pct is None and vv_delta is None and vh_delta is None:
+            return None
+        return self._is_ndvi_drop(ndvi_pct) or self._is_sar_spike(vv_delta, vh_delta)
+
+    def _change_duration_days(
+            self,
+            recent: Sequence[TelemetryObservation],
+            base_ndvi: float | None,
+            base_vv: float | None,
+            base_vh: float | None,
+    ) -> int:
+        """
+        How many days the change has lasted without a break, counted back from the newest observation.
+        Example: changed in March, April and June, normal in February -> from March to June.
+        :param recent: the recent observations
+        :return: number of days between the first and the last changed observation of the streak
+        """
+        ordered = sorted(recent, key=lambda o: o.observation_date)
+        streak_start = None
+        streak_end = None
+
+        for obs in reversed(ordered):
+            changed = self._observation_changed(obs, base_ndvi, base_vv, base_vh)
+            if changed is None:
+                continue
+            if not changed:
+                break
+            streak_start = obs.observation_date
+            if streak_end is None:
+                streak_end = obs.observation_date
+
+        if streak_start is None or streak_end is None:
+            return 0
+        return (streak_end - streak_start).days
 
     def _calculate_confidence(
             self,
@@ -249,6 +338,9 @@ class AlertEngine:
             ndvi_delta_pct=evaluation.ndvi_delta_pct,
             sar_vv_delta_db=evaluation.sar_vv_delta_db,
             confidence_score=evaluation.confidence_score,
+            change_duration_days=evaluation.change_duration_days,
+            confirmed_by_radar=evaluation.confirmed_by_radar,
+            winter_uncertain=evaluation.winter_uncertain,
         )
 
 def evaluate_site_anomalies(

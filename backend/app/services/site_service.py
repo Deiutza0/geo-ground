@@ -390,6 +390,9 @@ class SiteService:
             observation_window=getattr(latest_alert, "observation_window", None),
             evaluated_at=getattr(latest_alert, "detected_at", None)
             or getattr(latest_alert, "created_at", None),
+            change_duration_days=getattr(latest_alert, "change_duration_days", None),
+            confirmed_by_radar=getattr(latest_alert, "confirmed_by_radar", None),
+            winter_uncertain=getattr(latest_alert, "winter_uncertain", None),
         )
 
         return SiteListItemResponse(
