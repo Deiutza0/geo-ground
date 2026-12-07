@@ -58,11 +58,12 @@ class Settings(BaseSettings):
 
     @field_validator("DATABASE_URL")
     @classmethod
-    def _normalize_db_url(cls, v: str) -> str:
+    def normalize_db_url(cls, v: str) -> str:
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
                 return v.replace(prefix, "postgresql+psycopg2://", 1)
         return v
+
 
 @lru_cache
 def get_settings() -> Settings:
