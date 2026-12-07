@@ -6,6 +6,7 @@ from pydantic import Field, field_validator
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ROOT_DIR = BACKEND_DIR.parent
 
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "GeoGround API"
     API_V1_PREFIX: str = "/api/v1"
@@ -16,11 +17,7 @@ class Settings(BaseSettings):
     GEE_SERVICE_ACCOUNT_KEY_PATH: str | None = None
 
     # CORS React
-    BACKEND_CORS_ORIGINS: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "https://geoground.build-space.workers.dev",
-    ]
+    BACKEND_CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Database (PostgreSQL + PostGIS)
     DATABASE_URL: str = Field(
@@ -43,14 +40,15 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
-
-@field_validator("DATABASE_URL")
+    @field_validator("DATABASE_URL")
     @classmethod
-    def _normalize_db_url(cls, v: str) -> str:
+    def normalize_db_url(cls, v: str) -> str:
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
                 return v.replace(prefix, "postgresql+psycopg2://", 1)
         return v
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
