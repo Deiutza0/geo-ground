@@ -11,8 +11,14 @@ function CheckboxRow({ id, label, checked, onChange }) {
   );
 }
 
+// On phones the filters start folded, so the map is visible without scrolling.
+function startsOpen() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+  return !window.matchMedia("(max-width: 768px)").matches;
+}
+
 export default function SiteFilterPanel({ filters, onChange, shownCount, totalCount }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(startsOpen);
   const update = (patch) => onChange({ ...filters, ...patch });
   const activeCount = countActiveFilters(filters);
 

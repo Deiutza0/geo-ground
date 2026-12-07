@@ -12,7 +12,23 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
+  // Phones only: the assistant is a bottom sheet opened from a floating button.
+  // On larger screens the CSS ignores this state and the panel is always shown.
+  const [sheetOpen, setSheetOpen] = useState(false);
   const bodyRef = useRef(null);
+
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    const handleKey = (event) => {
+      if (event.key === "Escape") setSheetOpen(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    document.documentElement.classList.add("gg-sheet-open");
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.documentElement.classList.remove("gg-sheet-open");
+    };
+  }, [sheetOpen]);
 
   useEffect(() => {
     if (!activeSite) {
@@ -86,11 +102,35 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   }
 
   return (
-    <aside className="gg-card gg-assistant">
+    <>
+    <button
+      type="button"
+      className="gg-assistant-fab"
+      aria-controls="gg-site-assistant"
+      aria-expanded={sheetOpen}
+      onClick={() => setSheetOpen(true)}
+    >
+      <span className="gg-dot" aria-hidden="true" />
+      Ask analyst
+    </button>
+    {sheetOpen && <div className="gg-assistant-backdrop" onClick={() => setSheetOpen(false)} aria-hidden="true" />}
+    <aside
+      id="gg-site-assistant"
+      className={`gg-card gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
+      aria-label="Site analyst"
+    >
       <div className="gg-assistant__head">
         <div className="gg-card__head gg-assistant__title">
           <h2 className="gg-card__title">Site analyst</h2>
           {activeYear && <span className="gg-chip">Focus {activeYear}</span>}
+          <button
+            type="button"
+            className="gg-assistant__close"
+            onClick={() => setSheetOpen(false)}
+            aria-label="Close site analyst"
+          >
+            ×
+          </button>
         </div>
         <p className="gg-muted gg-truncate">
           {activeSite ? activeSite.name : "No parcel selected"}
@@ -175,5 +215,6 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         </form>
       </div>
     </aside>
+    </>
   );
 }

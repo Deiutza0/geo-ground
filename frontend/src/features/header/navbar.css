@@ -237,6 +237,115 @@ main[id] {
   }
 }
 
+/* --- Mobile menu (hamburger + drop-down panel) ---------------------------- */
+/* Hidden on desktop; shown from 720px down (see the media query below). */
+.navbar-menu-button {
+  display: none;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.navbar-menu-button:hover,
+.navbar-menu-button[aria-expanded="true"] {
+  background: var(--bg-surface-elevated);
+}
+
+/* The panel hangs under the bar. Absolute (not fixed) on purpose: the bar's
+   backdrop-filter would trap fixed children inside the bar. */
+.mobile-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-canvas) 96%, var(--bg-surface-primary));
+  box-shadow: var(--shadow-card);
+  animation: mobile-menu-in 220ms var(--easing-emphasized) both;
+}
+
+.mobile-menu__backdrop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--overlay-backdrop);
+  animation: mobile-menu-fade 200ms ease both;
+}
+
+.mobile-menu__link {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mobile-menu__link:hover,
+.mobile-menu__link:active {
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.mobile-menu__sign-in {
+  min-height: 48px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mobile-menu__sign-in:hover {
+  background: var(--accent-primary-hover);
+}
+
+.mobile-menu a:focus-visible,
+.mobile-menu button:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Page behind the open menu does not scroll. */
+html.gg-menu-open {
+  overflow: hidden;
+}
+
+@keyframes mobile-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mobile-menu-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* --- Responsive ----------------------------------------------------------- */
 @media (max-width: 960px) {
   .top-navbar__inner { gap: 10px; padding-inline: 16px; }
@@ -248,6 +357,29 @@ main[id] {
 }
 
 @media (max-width: 720px) {
+  .top-navbar {
+    height: auto;
+  }
+
+  /* Links and Sign In move into the menu; the hamburger appears. */
+  .navbar-menu-button {
+    display: inline-grid;
+  }
+
+  .navbar-sign-in,
+  .top-navbar--landing .top-navbar__links {
+    display: none;
+  }
+
+  .theme-toggle {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .top-navbar--landing .top-navbar__inner {
+    grid-template-rows: auto;
+  }
+
   .top-navbar__inner {
     grid-template-columns: 1fr auto;
     grid-template-rows: auto auto;
@@ -263,10 +395,13 @@ main[id] {
   }
 
   .view-switcher__button {
+    min-height: 36px;
     padding: 6px 10px;
   }
+  .top-navbar__center { gap: 8px; min-width: 0; }
+  .site-selector { flex: 1 1 auto; min-width: 0; max-width: none; }
+  .site-selector select { min-height: 40px; }
   .top-navbar--landing .top-navbar__inner { grid-template-columns: 1fr auto; }
-  .top-navbar--landing .top-navbar__links { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
   .top-navbar--landing .top-navbar__right { grid-column: 2; grid-row: 1; }
 }
 
@@ -276,7 +411,7 @@ main[id] {
   }
   .top-navbar__left { gap: 6px; }
   .top-navbar__inner { padding-inline: 10px; }
-  .site-selector { max-width: 52vw; min-width: 120px; }
+  .site-selector { min-width: 0; }
   .view-switcher__button { padding-inline: 8px; font-size: .75rem; }
   .navbar-sign-in { padding-inline: 11px; }
 }
@@ -289,7 +424,13 @@ main[id] {
 
   .top-navbar__link::after,
   .view-switcher__button,
-  .theme-toggle {
+  .theme-toggle,
+  .navbar-menu-button {
     transition: none;
+  }
+
+  .mobile-menu,
+  .mobile-menu__backdrop {
+    animation: none;
   }
 }

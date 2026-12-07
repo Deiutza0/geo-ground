@@ -112,6 +112,15 @@
   --hero-orbit-line: rgb(var(--palette-rose-rgb) / 0.24);
   /* Small satellite dots on the orbital arcs */
   --hero-orbit-dot: var(--palette-rose);
+  /* Colour sweep across the hero title on page load. Built only from the
+     tempered status colours and the brand palette, so it stays muted; the
+     title always settles on --text-primary. */
+  --hero-sweep-1: var(--palette-rose);
+  --hero-sweep-2: var(--status-amber-bright);
+  --hero-sweep-3: var(--status-green-bright);
+  --hero-sweep-4: var(--status-slate-bright);
+  /* Very soft light behind the title while the sweep runs */
+  --hero-title-glow: rgb(var(--palette-rose-rgb) / 0.12);
 }
 
 
@@ -206,4 +215,10 @@
   --hero-orbit-line: rgb(var(--palette-aubergine-rgb) / 0.26);
   /* Small satellite dots on the orbital arcs */
   --hero-orbit-dot: var(--palette-aubergine);
-}
+  /* Colour sweep across the hero title (deep tones, readable on cream) */
+  --hero-sweep-1: var(--palette-mauve);
+  --hero-sweep-2: var(--status-amber-deep);
+  --hero-sweep-3: var(--status-green-deep);
+  --hero-sweep-4: var(--status-slate-deep);
+  --hero-title-glow: rgb(var(--palette-mauve-rgb) / 0.1);
+}

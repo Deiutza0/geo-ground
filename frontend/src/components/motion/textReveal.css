@@ -1,0 +1,88 @@
+/* ============================================================================
+   textReveal.css — Word-by-word and typewriter text entrances
+   ============================================================================
+   Used by components/motion/TextReveal.jsx. Text is hidden until the element
+   receives .is-revealed (when it scrolls into view), then each unit animates
+   with its own inline animation-delay. Colours are inherited, so the text
+   keeps the theme colours of the element it sits in.
+   ============================================================================ */
+
+.text-reveal__unit {
+  opacity: 0;
+}
+
+/* --- Words: short rise + focus pull ------------------------------------- */
+.text-reveal--words .text-reveal__unit {
+  display: inline-block;
+  transform: translateY(0.42em);
+  filter: blur(4px);
+}
+
+.text-reveal--words.is-revealed .text-reveal__unit {
+  animation: text-reveal-word var(--duration-reveal, 520ms) var(--easing-emphasized, ease-out) both;
+}
+
+@keyframes text-reveal-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.42em);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* --- Characters: typewriter --------------------------------------------- */
+.text-reveal--chars.is-revealed .text-reveal__unit {
+  animation: text-reveal-char 1ms linear both;
+}
+
+@keyframes text-reveal-char {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Thin caret: blinks while typing, then fades away. */
+.text-reveal__caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 0.12em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  opacity: 0;
+}
+
+.text-reveal--chars.is-revealed .text-reveal__caret {
+  animation:
+    text-reveal-caret-blink 0.5s steps(1, end) 4,
+    text-reveal-caret-out 0.24s ease forwards;
+}
+
+@keyframes text-reveal-caret-blink {
+  0% { opacity: 0.85; }
+  50% { opacity: 0; }
+}
+
+@keyframes text-reveal-caret-out {
+  to { opacity: 0; }
+}
+
+/* --- Reduced motion: show everything at once ---------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .text-reveal__unit,
+  .text-reveal--words .text-reveal__unit {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none !important;
+  }
+
+  .text-reveal__caret {
+    display: none;
+  }
+}

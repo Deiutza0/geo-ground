@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { HERO_CONTENT } from '../../config/appContent.js';
 import { Link } from 'react-router-dom';
 import { scrollToSection } from '../../utils/scrollHelpers.js';
+import TextReveal from '../../components/motion/TextReveal.jsx';
 import AmbientHeroBackDrop from './AmbientHeroBackDrop.jsx';
 import './hero.css';
 
@@ -13,20 +15,29 @@ function handleSectionClick(event, targetId) {
 export default function HeroSection({ missionHref, primaryLabel, primaryTargetId }) {
   const { eyebrow, title, headline, description, primaryButton, secondaryButton } = HERO_CONTENT;
   const resolvedPrimaryTarget = primaryTargetId || primaryButton.targetId;
+  // The colour sweep runs once; afterwards the title goes back to a plain
+  // theme colour (no clipped gradient left behind on the text).
+  const [sweepDone, setSweepDone] = useState(false);
 
   return (
     <section className="hero" aria-labelledby="hero-title">
       <AmbientHeroBackDrop />
 
       <div className="hero__content">
-        {eyebrow ? <p className="hero__eyebrow">{eyebrow}</p> : null}
-        <h1 id="hero-title" className="hero__title">
+        {eyebrow ? <p className="hero__eyebrow hero__intro">{eyebrow}</p> : null}
+        <h1
+          id="hero-title"
+          className={`hero__title${sweepDone ? '' : ' hero__title--sweep'}`}
+          onAnimationEnd={(event) => {
+            if (event.animationName === 'hero-title-sweep') setSweepDone(true);
+          }}
+        >
           {title}
         </h1>
-        <p className="hero__headline">{headline}</p>
-        <p className="hero__description">{description}</p>
+        <TextReveal as="p" className="hero__headline" text={headline} delay={320} step={30} />
+        <p className="hero__description hero__intro hero__intro--description">{description}</p>
 
-        <div className="hero__actions">
+        <div className="hero__actions hero__intro hero__intro--actions">
           <a
             href={`#${resolvedPrimaryTarget}`}
             className="hero__button hero__button--primary"

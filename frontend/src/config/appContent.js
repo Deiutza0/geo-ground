@@ -20,7 +20,8 @@
  * - Colours are not here: see src/styles/themes.css.
  *
  * The file is organised by area of the screen:
- *   COMMON_CONTENT, HEADER_CONTENT, AUTH_CONTENT, SATELLITE_VIEWER_CONTENT,
+ *   COMMON_CONTENT, HEADER_CONTENT, HERO_CONTENT, LANDING_CONTENT, AUTH_CONTENT,
+ *   SATELLITE_VIEWER_CONTENT,
  *   EXECUTIVE_CONTENT, ENTERPRISE_CONTENT, TIMELINE_CONTENT, ADVISOR_CONTENT.
  */
 
@@ -167,6 +168,20 @@ export const HEADER_CONTENT = {
     switchToDarkTooltip: 'Switch to dark theme',
   },
 
+  /** Mobile menu (hamburger button shown on small screens). */
+  mobileMenu: {
+    /** Description read aloud by screen readers while the menu is closed. */
+    openLabel: 'Open menu',
+    /** Description read aloud by screen readers while the menu is open. */
+    closeLabel: 'Close menu',
+    /** Link back to the landing page (dashboard pages only). */
+    homeLabel: 'Home',
+    /** Link to the plans section of the landing page. */
+    plansLabel: 'Plans',
+    /** Link to the mission section of the landing page. */
+    missionLabel: 'Our Mission',
+  },
+
   /** Empty area at the top-right reserved for the Log In / Sign Up buttons. */
   authSlot: {
     /** Description read aloud by screen readers for the account buttons area. */
@@ -208,6 +223,39 @@ export const HERO_CONTENT = {
     /** The page section the button scrolls to (the section must have this id). */
     targetId: 'mission',
   },
+};
+
+/**
+ * ----------------------------------------------------------------------------
+ * LANDING_CONTENT — Sections of the landing page under the hero
+ * ----------------------------------------------------------------------------
+ * The small label (kicker) of each section types itself in; the heading and
+ * the paragraph appear word by word when the section scrolls into view.
+ */
+export const LANDING_CONTENT = {
+  /** Section with the Executive and Enterprise plan cards. */
+  plansSection: {
+    /** Small uppercase label above the heading. */
+    kicker: 'Choose your perspective',
+    /** Heading of the section. */
+    title: 'Ground your next decision in better intelligence.',
+    /** Sentence under the heading. */
+    description: 'Explore practical site monitoring today and see what is planned for professional teams.',
+  },
+
+  /** "Our Mission" section. */
+  missionSection: {
+    /** Small uppercase label above the heading. */
+    kicker: 'Our Mission',
+    /** Heading of the section. */
+    title: 'Make the ground story visible.',
+    /** Paragraph next to the heading. */
+    description:
+      'GeoGround helps real estate professionals understand how land and properties change over time by bringing satellite observations and site intelligence into one place.',
+  },
+
+  /** Sentence in the footer, next to the brand. */
+  footerTagline: 'Satellite intelligence for informed real estate decisions.',
 };
 
 /**
@@ -602,4 +650,4 @@ export const ADVISOR_CONTENT = {
 
   /** Small note written under the message box. */
   disclaimer: 'AI-generated analysis. Verify critical findings before making investment decisions.',
-};
+};

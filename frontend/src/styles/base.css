@@ -92,8 +92,29 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Nothing may push the page wider than the screen (decorative backdrops,
+   long words, wide tables). Set on body only: the browser hands it to the
+   window, so the page keeps one scroller and the sticky navbar still works. */
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  /* No grey flash on tap in mobile Safari / Chrome. */
+  -webkit-tap-highlight-color: transparent;
+}
+
 #root {
   min-height: inherit;
+}
+
+/* Long unbroken strings (emails, coordinates) wrap instead of overflowing. */
+p,
+li,
+td,
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -208,6 +229,15 @@ pre {
   border: 0;
 }
 
+/* Phones: form controls use 16px text, otherwise iOS zooms the page on focus. */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Respects the visitor's "reduce motion" system setting. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -218,4 +248,4 @@ pre {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
+}

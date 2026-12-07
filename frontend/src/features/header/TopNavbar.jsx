@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { HEADER_CONTENT } from '../../config/appContent.js';
+import { scrollToSection } from '../../utils/scrollHelpers.js';
 import ThemeToggleButton from './ThemeToggleButton.jsx';
 import './navbar.css';
 
@@ -19,6 +21,83 @@ function DataBadge({ dataSource, isLoading, hasData }) {
   );
 }
 
+// Must match the breakpoint in navbar.css where the hamburger button appears.
+const MOBILE_MENU_QUERY = '(max-width: 720px)';
+
+function MenuIcon({ open }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      {open ? (
+        <path d="M6 6l12 12M18 6L6 18" />
+      ) : (
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Small-screen menu: a panel that drops down under the bar, with large touch
+ * targets. Closes on Escape, on a link tap, on a tap outside and when the
+ * window grows past the mobile breakpoint.
+ */
+function MobileMenu({ open, onClose, menuId, isLanding, onSignIn }) {
+  const labels = HEADER_CONTENT.mobileMenu;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    const media = window.matchMedia(MOBILE_MENU_QUERY);
+    const handleMedia = (event) => {
+      if (!event.matches) onClose();
+    };
+    document.addEventListener('keydown', handleKey);
+    media.addEventListener('change', handleMedia);
+    document.documentElement.classList.add('gg-menu-open');
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      media.removeEventListener('change', handleMedia);
+      document.documentElement.classList.remove('gg-menu-open');
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const sectionLink = (targetId, label) => (isLanding ? (
+    <a
+      className="mobile-menu__link"
+      href={`#${targetId}`}
+      onClick={(event) => {
+        event.preventDefault();
+        onClose();
+        // Scroll once the menu has closed and the page is scrollable again.
+        requestAnimationFrame(() => scrollToSection(targetId));
+      }}
+    >
+      {label}
+    </a>
+  ) : (
+    <Link className="mobile-menu__link" to={`/#${targetId}`} onClick={onClose}>{label}</Link>
+  ));
+
+  return (
+    <>
+      <div className="mobile-menu__backdrop" onClick={onClose} aria-hidden="true" />
+      <nav id={menuId} className="mobile-menu" aria-label={HEADER_CONTENT.navAriaLabel}>
+        {!isLanding && <Link className="mobile-menu__link" to="/" onClick={onClose}>{labels.homeLabel}</Link>}
+        {sectionLink('plans', labels.plansLabel)}
+        {sectionLink('mission', labels.missionLabel)}
+        <button className="mobile-menu__sign-in" type="button" onClick={() => { onClose(); onSignIn?.(); }}>
+          Sign In
+        </button>
+      </nav>
+    </>
+  );
+}
+
 export default function TopNavbar({
   variant = 'dashboard',
   viewMode = 'executive',
@@ -32,6 +111,9 @@ export default function TopNavbar({
 }) {
   const location = useLocation();
   const isLanding = variant === 'landing';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const menuId = useId();
   const selectedSite = sites.find((site) => String(site.id) === String(selectedSiteId));
   const selectorLabel = isLoading
     ? 'Loading monitored sites…'
@@ -50,7 +132,7 @@ export default function TopNavbar({
   }
 
   return (
-    <header className={`top-navbar${isLanding ? ' top-navbar--landing' : ''}`}>
+    <header className={`top-navbar${isLanding ? ' top-navbar--landing' : ''}${menuOpen ? ' top-navbar--menu-open' : ''}`}>
       <div className="top-navbar__inner">
         <div className="top-navbar__left">
           <Link to="/" className="top-navbar__brand" aria-label="GeoGround home">
@@ -74,8 +156,25 @@ export default function TopNavbar({
         <div className="top-navbar__right">
           <ThemeToggleButton />
           <button className="navbar-sign-in" type="button" onClick={onSignIn}>Sign In</button>
+          <button
+            className="navbar-menu-button"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            aria-label={menuOpen ? HEADER_CONTENT.mobileMenu.closeLabel : HEADER_CONTENT.mobileMenu.openLabel}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <MenuIcon open={menuOpen} />
+          </button>
         </div>
       </div>
+      <MobileMenu
+        open={menuOpen}
+        onClose={closeMenu}
+        menuId={menuId}
+        isLanding={isLanding}
+        onSignIn={onSignIn}
+      />
     </header>
   );
 }
