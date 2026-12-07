@@ -119,7 +119,7 @@ export const API_REQUEST_SETTINGS = {
    * How long (in milliseconds) the website waits for the backend before it
    * gives up on a request. 8000 = 8 seconds.
    */
-  timeoutMs: 8000,
+  timeoutMs: 60000,
 
   /**
    * Name of the HTTP header that carries the sign-in token on every request
