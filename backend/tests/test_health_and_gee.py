@@ -6,6 +6,13 @@ from app.main import app
 
 
 class TestHealthAndGEE(unittest.TestCase):
+    def setUp(self):
+        # The app startup must not touch or seed a real database during tests.
+        for target in ("app.main.init_db", "app.main.seed_if_empty"):
+            patcher = patch(target, return_value=0)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     @patch("app.main.init_gee")
     @patch("app.main.check_gee_connection")
     def test_health_endpoint_unit_mocked(self, mock_check_gee, mock_init_gee):

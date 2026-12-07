@@ -6,6 +6,10 @@ from pydantic import Field, field_validator
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ROOT_DIR = BACKEND_DIR.parent
 
+# Always allowed, even when BACKEND_CORS_ORIGINS is overridden in the hosting dashboard.
+PRODUCTION_FRONTEND_ORIGIN = "https://geoground.build-space.workers.dev"
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "GeoGround API"
     API_V1_PREFIX: str = "/api/v1"
@@ -19,7 +23,6 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://geoground.build-space.workers.dev",
     ]
 
     # Database (PostgreSQL + PostGIS)
@@ -28,6 +31,10 @@ class Settings(BaseSettings):
         description="PostgreSQL + PostGIS connection string",
     )
     DB_ECHO: bool = Field(default=False)
+    AUTO_SEED_EMPTY_DB: bool = Field(
+        default=True,
+        description="Insert the built-in demo hubs on startup when there are no monitored sites",
+    )
 
     # LLM Integration
     GROQ_API_KEY: str | None = None
@@ -42,6 +49,12 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """Configured origins plus the production frontend. Browsers send origins without a final slash."""
+        origins = [*self.BACKEND_CORS_ORIGINS, PRODUCTION_FRONTEND_ORIGIN]
+        return list(dict.fromkeys(origin.strip().rstrip("/") for origin in origins))
 
     @field_validator("DATABASE_URL")
     @classmethod

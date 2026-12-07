@@ -1,3 +1,4 @@
+import { API_REQUEST_SETTINGS } from "../config/apiConfig.js";
 import { apiGet, apiPost } from "./client";
 import { MOCK_SITES, MOCK_AI_SUMMARY } from "./mockData";
 
@@ -140,7 +141,7 @@ export async function createSite({ name, city, sectorType, ring }) {
       sector_type: sectorType,
       geometry: { type: "Polygon", coordinates: [ring] },
       run_live_gee: true,
-    });
+    }, { timeoutMs: API_REQUEST_SETTINGS.createSiteTimeoutMs });
     return mapBackendSiteToFrontend(raw);
   } catch (err) {
     throw new Error(readErrorDetail(err) || "The site could not be saved. Is the backend running?", {

@@ -12,8 +12,8 @@ const VIEW_OPTIONS = [
 
 // Shown only while the built-in demo dataset is displayed. With live data (or while
 // connecting) nothing is rendered, so the production interface stays clean.
-function DataBadge({ dataSource, isLoading, hasData }) {
-  if (isLoading || (dataSource === 'api' && hasData)) return null;
+function DataBadge({ dataSource, isLoading }) {
+  if (isLoading || dataSource === 'api') return null;
   return (
     <span className="data-badge" title={HEADER_CONTENT.dataSourceBadge.demoTooltip} role="status">
       {HEADER_CONTENT.dataSourceBadge.demo}
@@ -138,7 +138,7 @@ export default function TopNavbar({
           <Link to="/" className="top-navbar__brand" aria-label="GeoGround home">
             <span className="top-navbar__brand-mark" aria-hidden="true" />GeoGround
           </Link>
-          {!isLanding && <DataBadge dataSource={dataSource} isLoading={isLoading} hasData={sites.length > 0} />}
+          {!isLanding && <DataBadge dataSource={dataSource} isLoading={isLoading} />}
         </div>
         {isLanding ? (
           <nav className="top-navbar__links top-navbar__links--landing" aria-label="Landing page navigation">

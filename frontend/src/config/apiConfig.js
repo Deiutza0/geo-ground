@@ -37,13 +37,14 @@ const DEVELOPMENT_API_URL = 'http://localhost:8000';
  * adds the "/api/v1" prefix when it is missing.
  *
  * To use a different server WITHOUT editing this file, set VITE_API_BASE_URL
- * before building. Vite writes the value into the files at build time, so
+ * (or VITE_API_URL, used only when the first one is missing) before building. Vite writes the value into the files at build time, so
  * changing it requires a new build.
  *
  * @type {string}
  */
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
   (import.meta.env.PROD ? PRODUCTION_API_URL : DEVELOPMENT_API_URL);
 
 /**
@@ -117,9 +118,16 @@ export const API_FALLBACK_FLAGS = {
 export const API_REQUEST_SETTINGS = {
   /**
    * How long (in milliseconds) the website waits for the backend before it
-   * gives up on a request. 8000 = 8 seconds.
+   * gives up on a request. 60000 = 60 seconds, because the Render Free server
+   * needs about 50 seconds to wake up.
    */
   timeoutMs: 60000,
+
+  /**
+   * Longer limit for saving a new parcel: the backend downloads its whole
+   * satellite history before it answers. 180000 = 3 minutes.
+   */
+  createSiteTimeoutMs: 180000,
 
   /**
    * Name of the HTTP header that carries the sign-in token on every request
