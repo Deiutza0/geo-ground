@@ -2,60 +2,107 @@ import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 
 const HINT_TEXT = "Click the map to zoom with the scroll wheel";
+const TOUCH_HINT_TEXT = "Tap the map to move it · pinch to zoom";
 const HINT_MS = 1400;
+// Phones and tablets, where the main pointer is a finger.
+const TOUCH_QUERY = "(pointer: coarse)";
 
 /**
- * Keeps the page scrollable while the cursor is over the map.
+ * Keeps the page scrollable while the cursor (or a finger) is over the map.
  *
- * By default Leaflet captures the mouse wheel, so scrolling the page with the
- * cursor above the map zooms/moves the map instead. This component turns the
- * wheel zoom off until the map is clicked, and turns it off again when the
- * cursor leaves. While it is off, a short hint explains how to enable it.
+ * Mouse: Leaflet captures the wheel, so scrolling the page above the map
+ * would zoom it instead. Wheel zoom stays off until the map is clicked and
+ * turns off again when the cursor leaves. A short hint explains this.
+ *
+ * Touch: one-finger dragging stays off until the map is tapped, so a swipe
+ * over the map scrolls the page like everywhere else. Pinch-zoom always
+ * works. Touching anywhere outside the map locks it again.
  */
 export default function MapScrollGuard() {
   const map = useMap();
 
   useEffect(() => {
     const container = map.getContainer();
+    const isTouch = window.matchMedia?.(TOUCH_QUERY).matches ?? false;
     const hint = document.createElement("div");
     hint.className = "gg-map__hint";
-    hint.textContent = HINT_TEXT;
+    hint.textContent = isTouch ? TOUCH_HINT_TEXT : HINT_TEXT;
     container.appendChild(hint);
 
     let timer = null;
     let active = false;
+    let touchStart = null;
 
-    const hide = () => {
-      hint.classList.remove("gg-map__hint--visible");
-      clearTimeout(timer);
-    };
-    const enable = () => {
-      active = true;
-      map.scrollWheelZoom.enable();
-      hide();
-    };
-    const disable = () => {
-      active = false;
-      map.scrollWheelZoom.disable();
-      hide();
-    };
-    const onWheel = () => {
-      if (active) return;
+    const showHint = () => {
       hint.classList.add("gg-map__hint--visible");
       clearTimeout(timer);
       timer = setTimeout(hide, HINT_MS);
     };
+    function hide() {
+      hint.classList.remove("gg-map__hint--visible");
+      clearTimeout(timer);
+    }
+    const enable = () => {
+      active = true;
+      if (isTouch) map.dragging.enable();
+      else map.scrollWheelZoom.enable();
+      hide();
+    };
+    const disable = () => {
+      active = false;
+      if (isTouch) map.dragging.disable();
+      else map.scrollWheelZoom.disable();
+      hide();
+    };
+    const onWheel = () => {
+      if (!active) showHint();
+    };
+
+    // Touch: a one-finger swipe while locked scrolls the page. A mostly
+    // sideways swipe looks like an attempt to pan the map, so explain how.
+    const onTouchStart = (event) => {
+      touchStart = event.touches.length === 1
+        ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+        : null;
+    };
+    const onTouchMove = (event) => {
+      if (active || !touchStart || event.touches.length !== 1) return;
+      const dx = Math.abs(event.touches[0].clientX - touchStart.x);
+      const dy = Math.abs(event.touches[0].clientY - touchStart.y);
+      if (dx > 24 && dx > dy) {
+        touchStart = null;
+        showHint();
+      }
+    };
+    const onOutsideTouch = (event) => {
+      if (active && !container.contains(event.target)) disable();
+    };
 
     disable();
-    map.on("mousedown click focus", enable);
-    container.addEventListener("mouseleave", disable);
-    container.addEventListener("wheel", onWheel, { passive: true });
+    if (isTouch) {
+      map.on("click", enable);
+      container.addEventListener("touchstart", onTouchStart, { passive: true });
+      container.addEventListener("touchmove", onTouchMove, { passive: true });
+      document.addEventListener("touchstart", onOutsideTouch, { passive: true });
+    } else {
+      map.on("mousedown click focus", enable);
+      container.addEventListener("mouseleave", disable);
+      container.addEventListener("wheel", onWheel, { passive: true });
+    }
 
     return () => {
       clearTimeout(timer);
-      map.off("mousedown click focus", enable);
-      container.removeEventListener("mouseleave", disable);
-      container.removeEventListener("wheel", onWheel);
+      if (isTouch) {
+        map.off("click", enable);
+        container.removeEventListener("touchstart", onTouchStart);
+        container.removeEventListener("touchmove", onTouchMove);
+        document.removeEventListener("touchstart", onOutsideTouch);
+        map.dragging.enable();
+      } else {
+        map.off("mousedown click focus", enable);
+        container.removeEventListener("mouseleave", disable);
+        container.removeEventListener("wheel", onWheel);
+      }
       hint.remove();
     };
   }, [map]);

@@ -16,8 +16,9 @@
 
    NOTE ON BREAKPOINTS
    CSS variables cannot be used inside @media rules, so the responsive
-   breakpoints are written as plain numbers in layout.css:
-   960px (tablet and below) and 640px (phone).
+   breakpoints are written as plain numbers in the stylesheets:
+   960px (tablet and below), 768px (mobile: drawer navigation, assistant
+   bottom sheet), 640px (phone) and 480px (small phone).
    ============================================================================ */
 
 :root {
@@ -138,4 +139,17 @@
   --duration-base: 200ms;
   --duration-slow: 320ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Fast start, long soft landing: used by the text reveal animations. */
+  --easing-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Hero title colour sweep (runs once on page load). */
+  --duration-hero-sweep: 4500ms;
+  /* Section text reveal: how long one word takes to appear
+     (the gap between words is set in components/motion/TextReveal.jsx). */
+  --duration-reveal: 520ms;
+
+  /* --------------------------------------------------------------------------
+     10. Touch
+         Minimum size of anything tapped with a finger (WCAG 2.5.5).
+     -------------------------------------------------------------------------- */
+  --touch-target: 44px;
 }

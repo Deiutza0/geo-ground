@@ -256,3 +256,72 @@
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* --------------------------------------------------------------------------
+   Small screens: map overlays shrink so they never cover each other
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .map-legend {
+    bottom: 20px;
+    left: 8px;
+    max-width: calc(100% - 124px);
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+
+  .map-legend-scale {
+    width: 100%;
+    max-width: 180px;
+  }
+
+  .map-legend-note {
+    max-width: 100%;
+  }
+
+  /* Drawing toolbar: full width under the zoom buttons. */
+  .map-draw-bar {
+    top: 8px;
+    left: 52px;
+    right: 56px;
+    gap: 4px;
+  }
+
+  .map-draw-hint {
+    flex-basis: 100%;
+    font-size: 0.72rem;
+  }
+
+  .map-tool-button {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  /* New-site form: full width of the map instead of a fixed 250px box. */
+  .map-site-form {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+  }
+
+  .leaflet-control-layers-expanded {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
+/* Touch screens: larger zoom buttons and layer toggle. */
+@media (pointer: coarse) {
+  .leaflet-touch .leaflet-bar a {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+  }
+
+  .leaflet-control-layers label {
+    padding: 8px 6px;
+  }
+}

@@ -38,3 +38,15 @@
 @keyframes login-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.99); } }
 @media (max-width: 480px) { .login-overlay { align-items: end; padding: .6rem; } .login-dialog { max-height: 94dvh; padding: 1.2rem 1.05rem; border-radius: 18px; } .login-dialog__links { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .login-overlay, .login-dialog, .login-overlay--closing, .login-overlay--closing .login-dialog { animation-duration: .01ms; } .login-submit { transition: none; } }
+/* Phones: the window slides up from the bottom as a full-width sheet, with
+   comfortable touch targets; safe areas (notch, home bar) are respected. */
+@media (max-width: 480px) {
+  .login-overlay { place-items: end stretch; padding: 0; }
+  .login-dialog { width: 100%; max-height: 94dvh; padding: 1.5rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px)); border-bottom: 0; border-radius: 20px 20px 0 0; animation-name: login-sheet-in; }
+  .login-overlay--closing .login-dialog { animation-name: login-sheet-out; }
+  .login-dialog__close { top: .75rem; right: .75rem; width: var(--touch-target); height: var(--touch-target); }
+  .login-field input, .login-submit { min-height: 48px; }
+  .login-password-toggle { width: 40px; height: 40px; }
+}
+@keyframes login-sheet-in { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes login-sheet-out { to { opacity: 0; transform: translateY(32px); } }

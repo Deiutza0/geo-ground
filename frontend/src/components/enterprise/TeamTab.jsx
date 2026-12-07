@@ -92,62 +92,64 @@ export default function TeamTab() {
         {!team ? (
           <p className="text-xs text-text-muted">Loading team...</p>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-subtle text-text-muted">
-              <tr>
-                <th className="py-1.5">Name</th>
-                <th className="py-1.5">Email</th>
-                <th className="py-1.5">Role</th>
-                <th className="py-1.5">Status</th>
-                <th className="py-1.5" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle/40 text-text-secondary">
-              {team.map((m) => (
-                <tr key={m.id}>
-                  <td className="py-2 text-text-primary">{m.name}</td>
-                  <td className="py-2 font-mono">{m.email}</td>
-                  <td className="py-2">
-                    {m.role === "owner" ? (
-                      <span className="font-mono text-accent-amber">owner</span>
-                    ) : (
-                      <select
-                        value={m.role}
-                        onChange={(e) => handleRole(m.id, e.target.value)}
-                        className="rounded border border-border-subtle bg-surface-base px-1.5 py-1 text-xs text-text-primary"
-                      >
-                        {ROLES.filter((r) => r !== "owner").map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </td>
-                  <td className="py-2">
-                    <span
-                      className={
-                        m.status === "active" ? "text-status-green" : "text-status-amber"
-                      }
-                    >
-                      {m.status}
-                    </span>
-                  </td>
-                  <td className="py-2 text-right">
-                    {m.role !== "owner" && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(m.id)}
-                        className="text-[11px] text-status-red hover:underline"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </td>
+          <div className="gg-table-x">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border-subtle text-text-muted">
+                <tr>
+                  <th className="py-1.5">Name</th>
+                  <th className="py-1.5">Email</th>
+                  <th className="py-1.5">Role</th>
+                  <th className="py-1.5">Status</th>
+                  <th className="py-1.5" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border-subtle/40 text-text-secondary">
+                {team.map((m) => (
+                  <tr key={m.id}>
+                    <td className="py-2 text-text-primary">{m.name}</td>
+                    <td className="py-2 font-mono">{m.email}</td>
+                    <td className="py-2">
+                      {m.role === "owner" ? (
+                        <span className="font-mono text-accent-amber">owner</span>
+                      ) : (
+                        <select
+                          value={m.role}
+                          onChange={(e) => handleRole(m.id, e.target.value)}
+                          className="rounded border border-border-subtle bg-surface-base px-1.5 py-1 text-xs text-text-primary"
+                        >
+                          {ROLES.filter((r) => r !== "owner").map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </td>
+                    <td className="py-2">
+                      <span
+                        className={
+                          m.status === "active" ? "text-status-green" : "text-status-amber"
+                        }
+                      >
+                        {m.status}
+                      </span>
+                    </td>
+                    <td className="py-2 text-right">
+                      {m.role !== "owner" && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(m.id)}
+                          className="text-[11px] text-status-red hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

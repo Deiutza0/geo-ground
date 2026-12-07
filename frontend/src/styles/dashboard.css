@@ -591,3 +591,286 @@
 :root:not([data-theme="light"]) .gg-basemap {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.75);
 }
+
+/* ==========================================================================
+   Mobile and touch (320px – 768px)
+   ==========================================================================
+   Everything below only applies to small or touch screens; the desktop
+   layout above is unchanged. */
+
+/* Parts that exist only for phones stay hidden elsewhere. */
+.gg-assistant-fab,
+.gg-assistant-backdrop,
+.gg-assistant__close {
+  display: none;
+}
+
+/* Wide tables scroll sideways inside their card instead of the page. */
+.gg-table-x {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gg-table-x > table {
+  min-width: 520px;
+}
+
+/* Fingers need bigger handles than a mouse pointer. */
+@media (pointer: coarse) {
+  .gg-btn {
+    min-height: 40px;
+  }
+
+  .gg-workspace input[type="range"] {
+    height: 6px;
+  }
+
+  .gg-workspace input[type="range"]::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .gg-workspace input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .gg-workspace input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  .gg-check {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Room at the bottom so the floating button never hides the last card. */
+  .gg-workspace {
+    gap: 16px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gg-stack,
+  .gg-insights,
+  .gg-grid-2 {
+    gap: 16px;
+  }
+
+  .gg-card {
+    padding: 16px;
+  }
+
+  .gg-card--flush {
+    padding: 0;
+  }
+
+  /* --- Filters: count on its own line, buttons share the row ------------ */
+  .gg-filters {
+    padding: 14px 16px;
+  }
+
+  .gg-filters__actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .gg-filters__actions > .gg-muted {
+    margin-right: auto;
+  }
+
+  /* --- Timeline ---------------------------------------------------------- */
+  .gg-timeline {
+    padding: 14px 16px;
+  }
+
+  .gg-timeline__track {
+    gap: 10px;
+  }
+
+  /* --- Analytics tabs: one swipeable row instead of a wrapped pill ------- */
+  .gg-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-radius: 14px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .gg-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gg-tab {
+    flex: none;
+    min-height: 40px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .gg-enterprise-head__title {
+    font-size: clamp(1.125rem, 1rem + 1.2vw, 1.375rem);
+  }
+
+  /* --- AI assistant as a bottom sheet ------------------------------------ */
+  .gg-assistant-fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid color-mix(in srgb, var(--accent-primary) 40%, var(--gg-line));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-surface-primary) 88%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+  }
+
+  .gg-assistant-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: block;
+    background: var(--overlay-backdrop);
+    animation: gg-fade-in 200ms ease both;
+  }
+
+  .gg-workspace > .gg-assistant,
+  .gg-assistant {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    height: min(82vh, 640px);
+    height: min(82dvh, 640px);
+    min-height: 0;
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--bg-surface-primary);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: translateY(102%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-slow) var(--easing-emphasized),
+      visibility 0s linear var(--duration-slow);
+  }
+
+  .gg-workspace > .gg-assistant--open,
+  .gg-assistant--open {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--duration-slow) var(--easing-emphasized);
+  }
+
+  /* Small grab handle at the top of the sheet. */
+  .gg-assistant__head {
+    position: relative;
+    padding-top: 22px;
+  }
+
+  .gg-assistant__head::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gg-line-strong);
+    transform: translateX(-50%);
+  }
+
+  .gg-assistant__title {
+    justify-content: flex-start;
+  }
+
+  .gg-assistant__close {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px -8px -8px auto;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .gg-assistant__close:hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+  }
+
+  .gg-assistant__body,
+  .gg-assistant__foot {
+    padding-inline: 16px;
+  }
+
+  .gg-bubble {
+    max-width: 100%;
+  }
+
+  html.gg-sheet-open {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Map: tall enough to read, short enough to scroll past. */
+  .gg-map {
+    height: clamp(300px, 58vh, 420px);
+    height: clamp(300px, 58svh, 420px);
+    border-radius: var(--gg-radius-sm);
+  }
+
+  .gg-map__recenter {
+    right: 10px;
+    bottom: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gg-workspace {
+    padding-inline: 10px;
+  }
+
+  /* Label above value when a row gets too narrow. */
+  .gg-row {
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+
+  .gg-brief__meta {
+    flex-wrap: wrap;
+  }
+
+}
+
+@keyframes gg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-workspace > .gg-assistant,
+  .gg-assistant {
+    transition: none;
+  }
+
+  .gg-assistant-backdrop {
+    animation: none;
+  }
+}

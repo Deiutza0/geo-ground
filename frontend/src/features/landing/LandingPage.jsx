@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
+import { LANDING_CONTENT } from '../../config/appContent.js';
+import TextReveal from '../../components/motion/TextReveal.jsx';
+import useInView from '../../hooks/useInView.js';
 import HeroSection from '../hero/HeroSection.jsx';
 import TopNavbar from '../header/TopNavbar.jsx';
 import './landing.css';
@@ -50,17 +53,40 @@ function PlanCard({ plan }) {
   </article>;
 }
 
+function SectionHeading({ content, titleId, centered = false }) {
+  return (
+    <>
+      <TextReveal as="p" mode="chars" className="landing-kicker" text={content.kicker} />
+      <TextReveal as="h2" id={titleId} text={content.title} delay={centered ? 220 : 260} />
+      <TextReveal as="p" className="landing-section__text" text={content.description} delay={420} step={14} />
+    </>
+  );
+}
+
 export default function LandingPage({ onSignIn }) {
+  const { plansSection, missionSection, footerTagline } = LANDING_CONTENT;
+  const [planGridRef, planGridVisible] = useInView({ threshold: 0.15 });
+
   useEffect(() => {
     if (!window.location.hash) return;
     const target = document.getElementById(window.location.hash.slice(1));
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
+
   return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection primaryLabel="Explore Plans" primaryTargetId="plans" />
     <main>
-      <section id="plans" className="landing-plans" aria-labelledby="plans-title"><div id="platform" className="landing-section-heading"><p className="landing-kicker">Choose your perspective</p><h2 id="plans-title">Ground your next decision in better intelligence.</h2><p>Explore practical site monitoring today and see what is planned for professional teams.</p></div><div className="plan-grid">{plans.map((plan) => <PlanCard key={plan.name} plan={plan} />)}</div></section>
-      <section id="mission" className="landing-mission"><div><p className="landing-kicker">Our Mission</p><h2>Make the ground story visible.</h2></div><p>GeoGround helps real estate professionals understand how land and properties change over time by bringing satellite observations and site intelligence into one place.</p></section>
+      <section id="plans" className="landing-plans" aria-labelledby="plans-title">
+        <div id="platform" className="landing-section-heading"><SectionHeading content={plansSection} titleId="plans-title" centered /></div>
+        <div ref={planGridRef} className={`plan-grid${planGridVisible ? ' plan-grid--visible' : ''}`}>{plans.map((plan) => <PlanCard key={plan.name} plan={plan} />)}</div>
+      </section>
+      <section id="mission" className="landing-mission" aria-labelledby="mission-title">
+        <div>
+          <TextReveal as="p" mode="chars" className="landing-kicker" text={missionSection.kicker} />
+          <TextReveal as="h2" id="mission-title" text={missionSection.title} delay={260} />
+        </div>
+        <TextReveal as="p" className="landing-mission__text" text={missionSection.description} delay={480} step={14} />
+      </section>
     </main>
-    <footer className="landing-footer"><Link className="landing-brand" to="/"><span className="landing-brand__mark" aria-hidden="true" />GeoGround</Link><span>Satellite intelligence for informed real estate decisions.</span></footer>
+    <footer className="landing-footer"><Link className="landing-brand" to="/"><span className="landing-brand__mark" aria-hidden="true" />GeoGround</Link><span>{footerTagline}</span></footer>
   </div>;
 }
